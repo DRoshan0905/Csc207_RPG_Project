@@ -41,3 +41,8 @@ build/
 .idea/
 out/
 ffbe-cache/
+
+.idea/
+*.iml
+out/
+target/
