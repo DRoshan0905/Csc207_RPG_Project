@@ -67,9 +67,11 @@ Steps
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
 4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
+5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
+
 Run the Maven build from the project root:
 mvn clean test
-Testing status: The uploaded repository does not currently contain a src/test/java/ test suite. Passing the Maven command alone therefore does not demonstrate unit-test coverage. Tests will be added alongside upcoming use-case PRs.
+The tests in `src/test/java/` cover wave advancement, stat scaling, and inventory carryover.
 Notes
 - Five heroes and three enemies are currently configured in GameDataAccessObject with predefined statistics.
 - The game chooses a random battle background unless the background constant is changed.
