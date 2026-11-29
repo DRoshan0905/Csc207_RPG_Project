@@ -42,12 +42,8 @@ public class Battle {
     }
 
 
-    // --------------------------------------------------
-    // CURRENT TURN
-    // --------------------------------------------------
-
+    // Current Turn
     public Fighter current() {
-
         if (ended || turnOrder.isEmpty()) {
             return null;
         }
@@ -55,36 +51,49 @@ public class Battle {
         return turnOrder.get(turnIndex);
     }
 
+    //Check valid target
+    private boolean isValidTarget(Fighter attacker, Fighter target) {
+        if (attacker == null || target == null || ended || !target.alive()) {
+            return false;
+        }
 
-    // --------------------------------------------------
-    // ATTACK
-    // --------------------------------------------------
+        if (players.contains(attacker)) {
+            return enemies.contains(target);
+        }
 
+        if (enemies.contains(attacker)) {
+            return players.contains(target);
+        }
+
+        return false;
+    }
+
+
+    // HERO ATTACK
     public String attack(Fighter target) {
 
         Fighter attacker = current();
-
         if (attacker == null) {
             return "Nobody can attack.";
         }
 
-        if (target == null || !target.alive()) {
-            return "Invalid target.";
+        if (!isValidTarget(attacker, target)) {
+            return "Not a valid target.";
         }
 
-        // Basic damage calculation.
-        int damage = Math.max(
-                1,
-                attacker.attack - target.defense / 2
-        );
+        // damage calculation.
+        int damage = DamageCalculator.calculate(attacker, target);
 
-        // Defending reduces damage.
-        if (target.guarding) {
-            damage = Math.max(1, damage / 2);
+        if (target.isGuarding()) {
             target.stopDefending();
         }
 
         target.takeDamage(damage);
+        if (enemies.contains(attacker)) {
+            for (Fighter hero : players) {
+                hero.stopDefending();
+            }
+        }
 
         String message =
                 attacker.name

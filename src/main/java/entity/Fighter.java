@@ -11,7 +11,7 @@ public class Fighter implements ItemTarget {
     public final int speed;
 
     public int hp;
-    public boolean guarding;
+    private boolean guarding;
 
     public Fighter(
             String name,
@@ -65,7 +65,19 @@ public class Fighter implements ItemTarget {
         guarding = true;
     }
 
+    public boolean isGuarding() {
+        return guarding;
+    }
+
     public void stopDefending() {
         guarding = false;
+    }
+
+    public int getAttack() {
+        return attack;
+    }
+
+    public int getDefense() {
+        return defense;
     }
 }

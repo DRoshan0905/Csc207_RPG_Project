@@ -918,12 +918,16 @@ public class BattleView extends JPanel {
 
         drawActions(g);
 
-        if (phase == 2
-                && victim != null
-                && actions.get(activeAction).animationType()
-                == Combat.AnimationType.SKILL) {
+        if (phase == 2 && victim != null) {
+            Combat.Action action = actions.get(activeAction);
 
-            drawSkillEffect(g);
+            if (action != null) {
+                if (action.animationType() == Combat.AnimationType.SKILL) {
+                    drawSkillEffect(g);
+                } else if ("Attack".equals(activeAction)) {
+                    drawBasicAttackEffect(g);
+                }
+            }
         }
 
         drawTracker(g);
@@ -1128,6 +1132,48 @@ public class BattleView extends JPanel {
         );
     }
 
+    private void drawBasicAttackEffect(Graphics2D g) {
+        if (assets.basicAttackEffect == null || victim == null) {
+            return;
+        }
+
+        Point point = position(victim);
+        long time = System.currentTimeMillis() - phaseStart;
+
+        assets.basicAttackEffect.draw(
+                g,
+                point.x,
+                point.y,
+                1.5,
+                false,
+                time,
+                false
+        );
+    }
+
+    private void drawDefendEffect(Graphics2D g, Fighter fighter) {
+        if (!fighter.isGuarding() || !fighter.alive()
+                || assets.defendEffect == null) {
+            return;
+        }
+
+        Point p = position(fighter);
+
+        Graphics2D overlay = (Graphics2D) g.create();
+        overlay.setComposite(AlphaComposite.getInstance(
+                AlphaComposite.SRC_OVER, 0.4f
+        ));
+
+        assets.defendEffect.draw(
+                overlay, p.x, p.y - 15,
+                .9, false,
+                System.currentTimeMillis(),
+                true
+        );
+
+        overlay.dispose();
+    }
+
     private void drawFighter(
             Graphics2D graphics,
             Fighter fighter) {
@@ -1280,6 +1326,7 @@ public class BattleView extends JPanel {
                 loop
         );
 
+        drawDefendEffect(g, fighter);
         int nameWidth =
                 g.getFontMetrics(
                                 new Font(
