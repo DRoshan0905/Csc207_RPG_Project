@@ -20,6 +20,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** One local save slot. JSON and filesystem details stay outside the use cases. */
 public final class JsonGameSaveRepository implements GameSaveRepository {
@@ -67,17 +71,13 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonObject json = gson.fromJson(reader, JsonObject.class);
             require(json != null, "Missing save object");
-            numbers(json, "formatVersion");
-            int version = json.get("formatVersion").getAsInt();
+            int version = number(json, "formatVersion");
             if (version == 2) {
                 upgradeVersionTwo(json);
             } else if (version != GameState.FORMAT_VERSION) {
                 throw new IOException("This save format is unsupported. The existing file has been kept.");
             }
-            checkRequiredFields(json);
-            GameState state = gson.fromJson(json, GameState.class);
-            return new GameState(state.savedAt, state.backgroundId, state.wave, state.players, state.enemies,
-                    state.turnOrder, state.cursor, state.ended, state.turnNumber, state.log, state.inventory);
+            return decode(json);
         } catch (RuntimeException exception) {
             throw new IOException("The saved game is invalid or uses an unsupported format. "
                     + "You can start a new game; the existing file has been kept.", exception);
@@ -99,43 +99,50 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         JsonArray history = new JsonArray();
         for (JsonElement element : array(json, "log")) {
             JsonObject entry = element.getAsJsonObject();
-            numbers(entry, "turn");
-            strings(entry, "message");
-            history.add("Wave 1, turn " + entry.get("turn").getAsInt() + ": " + entry.get("message").getAsString());
+            history.add("Wave 1, turn " + number(entry, "turn") + ": " + string(entry, "message"));
         }
         json.add("log", history);
         JsonObject counts = new JsonObject();
         for (JsonElement element : array(json, "inventory")) {
             JsonObject entry = element.getAsJsonObject();
-            strings(entry, "name");
-            numbers(entry, "quantity");
-            String name = entry.get("name").getAsString();
+            String name = string(entry, "name");
             require(!counts.has(name), "Duplicate inventory entry");
-            counts.add(name, entry.get("quantity"));
+            counts.addProperty(name, number(entry, "quantity"));
         }
         json.add("inventory", counts);
     }
 
-    private void checkRequiredFields(JsonObject json) {
-        numbers(json, "cursor", "turnNumber", "backgroundId", "wave");
-        strings(json, "savedAt");
-        booleans(json, "ended");
-        for (String side : new String[]{"players", "enemies"}) {
-            for (JsonElement element : array(json, side)) {
-                JsonObject fighter = element.getAsJsonObject();
-                strings(fighter, "id", "assetId", "name");
-                numbers(fighter, "maxHp", "hp", "attack", "defense", "speed", "wavesCleared",
-                        "finishingBlows", "attackBonus", "defenseBonus", "hpBonus");
-                booleans(fighter, "player", "guarding", "boss");
-            }
-        }
-        for (String field : new String[]{"turnOrder", "log"}) {
-            for (JsonElement value : array(json, field)) {
-                require(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), "Invalid " + field);
-            }
-        }
+    private GameState decode(JsonObject json) {
         JsonObject inventory = json.getAsJsonObject("inventory");
-        numbers(inventory, inventory.keySet().toArray(new String[0]));
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        inventory.keySet().forEach(name -> counts.put(name, number(inventory, name)));
+        return new GameState(string(json, "savedAt"), number(json, "backgroundId"), number(json, "wave"),
+                fighters(json, "players"), fighters(json, "enemies"), stringList(json, "turnOrder"),
+                number(json, "cursor"), bool(json, "ended"), number(json, "turnNumber"),
+                stringList(json, "log"), counts);
+    }
+
+    private List<GameState.FighterState> fighters(JsonObject json, String key) {
+        List<GameState.FighterState> result = new ArrayList<>();
+        for (JsonElement element : array(json, key)) {
+            JsonObject fighter = element.getAsJsonObject();
+            result.add(new GameState.FighterState(string(fighter, "id"), string(fighter, "assetId"),
+                    string(fighter, "name"), bool(fighter, "player"), number(fighter, "maxHp"),
+                    number(fighter, "hp"), number(fighter, "attack"), number(fighter, "defense"),
+                    number(fighter, "speed"), bool(fighter, "guarding"), bool(fighter, "boss"),
+                    number(fighter, "wavesCleared"), number(fighter, "finishingBlows"),
+                    number(fighter, "attackBonus"), number(fighter, "defenseBonus"), number(fighter, "hpBonus")));
+        }
+        return result;
+    }
+
+    private List<String> stringList(JsonObject json, String key) {
+        List<String> result = new ArrayList<>();
+        for (JsonElement value : array(json, key)) {
+            require(value.isJsonPrimitive() && value.getAsJsonPrimitive().isString(), "Invalid " + key);
+            result.add(value.getAsString());
+        }
+        return result;
     }
 
     private JsonArray array(JsonObject object, String key) {
@@ -143,27 +150,22 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         return object.getAsJsonArray(key);
     }
 
-    private void strings(JsonObject object, String... keys) {
-        for (String key : keys) {
-            require(object.has(key) && object.get(key).isJsonPrimitive()
-                    && object.getAsJsonPrimitive(key).isString(), "Missing string: " + key);
-        }
+    private String string(JsonObject object, String key) {
+        require(object.has(key) && object.get(key).isJsonPrimitive()
+                && object.getAsJsonPrimitive(key).isString(), "Missing string: " + key);
+        return object.getAsJsonPrimitive(key).getAsString();
     }
 
-    private void numbers(JsonObject object, String... keys) {
-        for (String key : keys) {
-            require(object.has(key) && object.get(key).isJsonPrimitive()
-                    && object.getAsJsonPrimitive(key).isNumber(), "Missing number: " + key);
-            // Gson's tree reader otherwise truncates fractions or overflowing integers.
-            object.getAsJsonPrimitive(key).getAsBigDecimal().intValueExact();
-        }
+    private int number(JsonObject object, String key) {
+        require(object.has(key) && object.get(key).isJsonPrimitive()
+                && object.getAsJsonPrimitive(key).isNumber(), "Missing number: " + key);
+        return object.getAsJsonPrimitive(key).getAsBigDecimal().intValueExact();
     }
 
-    private void booleans(JsonObject object, String... keys) {
-        for (String key : keys) {
-            require(object.has(key) && object.get(key).isJsonPrimitive()
-                    && object.getAsJsonPrimitive(key).isBoolean(), "Missing boolean: " + key);
-        }
+    private boolean bool(JsonObject object, String key) {
+        require(object.has(key) && object.get(key).isJsonPrimitive()
+                && object.getAsJsonPrimitive(key).isBoolean(), "Missing boolean: " + key);
+        return object.getAsJsonPrimitive(key).getAsBoolean();
     }
 
     private void require(boolean condition, String message) {

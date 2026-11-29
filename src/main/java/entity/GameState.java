@@ -91,7 +91,7 @@ public final class GameState {
         public final int defenseBonus;
         public final int hpBonus;
 
-        FighterState(String id, String assetId, String name, boolean player, int maxHp, int hp,
+        public FighterState(String id, String assetId, String name, boolean player, int maxHp, int hp,
                      int attack, int defense, int speed, boolean guarding, boolean boss,
                      int wavesCleared, int finishingBlows, int attackBonus, int defenseBonus, int hpBonus) {
             this.id = id;
