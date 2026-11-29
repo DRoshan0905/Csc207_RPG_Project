@@ -13,6 +13,7 @@ public class GameAssets {
 
     public Battle battle;
     public BufferedImage background;
+    public int backgroundId;
 
     public final Map<Fighter, Art> art = new HashMap<>();
 

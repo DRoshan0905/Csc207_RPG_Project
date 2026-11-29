@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Battle;
 import entity.Fighter;
+import entity.GameState;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -29,6 +30,7 @@ import java.time.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -104,73 +106,61 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
     @Override
     public GameAssets load() throws Exception {
-
-        GameAssets game = new GameAssets();
-
         int background = BACKGROUND == 0
-                ? ThreadLocalRandom.current().nextInt(1, 25)
-                : BACKGROUND;
-
+                ? ThreadLocalRandom.current().nextInt(1, 25) : BACKGROUND;
         if (background < 1 || background > 24) {
-            throw new IllegalArgumentException(
-                    "BACKGROUND must be 0 or between 1 and 24."
-            );
+            throw new IllegalArgumentException("BACKGROUND must be 0 or between 1 and 24.");
         }
-
-        game.background = image(
-                "backgrounds/" + background + ".png"
-        );
 
         List<Fighter> heroes = new ArrayList<>();
         List<Fighter> enemies = new ArrayList<>();
-
         for (int i = 0; i < HERO_FOLDERS.length; i++) {
-
-            Fighter fighter = createFighter(
-                    HERO_NAMES[i],
-                    true,
-                    HERO_STATS[i]
-            );
-
-            GameAssets.Art art = loadArt(
-                    "char/" + HERO_FOLDERS[i] + "/",
-                    i != 0
-            );
-
-            art.mirror = false;
-
-            heroes.add(fighter);
-            game.art.put(fighter, art);
-
-            art.skillEffect = gif(
-                    "fx/" + (i + 1) + ".gif"
-            );
+            heroes.add(createFighter(HERO_NAMES[i], true, HERO_STATS[i], HERO_FOLDERS[i]));
         }
-
         for (int i = 0; i < ENEMY_FOLDERS.length; i++) {
+            enemies.add(createFighter(ENEMY_NAMES[i], false, ENEMY_STATS[i], ENEMY_FOLDERS[i]));
+        }
+        return loadBattle(new Battle(heroes, enemies), background, null);
+    }
 
-            Fighter fighter = createFighter(
-                    ENEMY_NAMES[i],
-                    false,
-                    ENEMY_STATS[i]
-            );
+    @Override
+    public GameAssets load(GameState state) throws Exception {
+        return loadBattle(Battle.restore(state), state.backgroundId, state.inventory);
+    }
 
-            GameAssets.Art art = loadArt(
-                    "monster/" + ENEMY_FOLDERS[i] + "/",
-                    false
-            );
-
-            art.mirror = false;
-
-            enemies.add(fighter);
-            game.art.put(fighter, art);
+    private GameAssets loadBattle(Battle battle, int background, Map<String, Integer> inventory) throws Exception {
+        if (battle.players.size() > HERO_FOLDERS.length || battle.enemies.size() > ENEMY_FOLDERS.length) {
+            throw new IOException("The saved encounter has too many fighters.");
         }
 
-        game.battle = new Battle(heroes, enemies);
+        List<String> heroFolders = List.of(HERO_FOLDERS);
+        List<String> enemyFolders = List.of(ENEMY_FOLDERS);
+        for (Fighter fighter : battle.players) {
+            requireAsset(heroFolders, fighter);
+        }
+        for (Fighter fighter : battle.enemies) {
+            requireAsset(enemyFolders, fighter);
+        }
 
+        GameAssets game = new GameAssets();
+        game.battle = battle;
+        game.backgroundId = background;
         ItemCatalog catalog = new ItemCatalog();
-
         game.inventory = catalog.getInventory();
+        if (inventory != null) {
+            game.inventory.restore(inventory);
+        }
+
+        game.background = image("backgrounds/" + background + ".png");
+        for (Fighter fighter : battle.players) {
+            int heroIndex = heroFolders.indexOf(fighter.assetId);
+            GameAssets.Art art = loadArt("char/" + fighter.assetId + "/", heroIndex != 0);
+            art.skillEffect = gif("fx/" + (heroIndex + 1) + ".gif");
+            game.art.put(fighter, art);
+        }
+        for (Fighter fighter : battle.enemies) {
+            game.art.put(fighter, loadArt("monster/" + fighter.assetId + "/", false));
+        }
 
         catalog.getIconPaths().forEach((name, path) -> {
             // A missing icon should not prevent playing.
@@ -203,19 +193,14 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         );
     }
 
-    private Fighter createFighter(
-            String name,
-            boolean player,
-            int[] stats) {
+    private void requireAsset(List<String> folders, Fighter fighter) throws IOException {
+        if (fighter.assetId == null || !folders.contains(fighter.assetId)) {
+            throw new IOException("Unsupported fighter asset: " + fighter.assetId);
+        }
+    }
 
-        return new Fighter(
-                name,
-                player,
-                stats[0],
-                stats[1],
-                stats[2],
-                stats[3]
-        );
+    private Fighter createFighter(String name, boolean player, int[] stats, String assetId) {
+        return new Fighter(name, player, stats[0], stats[1], stats[2], stats[3], false, assetId);
     }
 
     private GameAssets.Art loadArt(
