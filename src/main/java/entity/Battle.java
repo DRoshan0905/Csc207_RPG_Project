@@ -3,7 +3,9 @@ package entity;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class Battle {
@@ -17,6 +19,8 @@ public class Battle {
     private final Random buffRandom;
 
     private int turnIndex;
+    private int turnNumber = 1;
+    private final List<String> log = new ArrayList<>();
 
     public boolean ended;
 
@@ -57,6 +61,63 @@ public class Battle {
         ended = false;
 
         skipDeadFighters();
+        recordEvent("Encounter begins.");
+    }
+
+    public List<String> getLog() {
+        return List.copyOf(log);
+    }
+
+    public void recordEvent(String message) {
+        log.add("Wave " + wave + ", turn " + turnNumber + ": " + message);
+    }
+
+    public void carryLogFrom(Battle previous) {
+        log.addAll(0, previous.log);
+    }
+
+    public GameState snapshot(String savedAt, int backgroundId, Inventory inventory) {
+        List<Fighter> roster = new ArrayList<>(players);
+        roster.addAll(enemies);
+        Map<Fighter, String> ids = new HashMap<>();
+        List<GameState.FighterState> savedPlayers = new ArrayList<>();
+        List<GameState.FighterState> savedEnemies = new ArrayList<>();
+        for (int index = 0; index < roster.size(); index++) {
+            Fighter fighter = roster.get(index);
+            String id = Integer.toString(index);
+            ids.put(fighter, id);
+            (fighter.player ? savedPlayers : savedEnemies).add(fighter.snapshot(id));
+        }
+        List<String> order = new ArrayList<>();
+        turnOrder.forEach(fighter -> order.add(ids.get(fighter)));
+        return new GameState(savedAt, backgroundId, wave, savedPlayers, savedEnemies,
+                order, turnIndex, ended, turnNumber, log, inventory.snapshot());
+    }
+
+    public static Battle restore(GameState state) {
+        state.validate();
+        Map<String, Fighter> roster = new HashMap<>();
+        List<Fighter> players = restoreTeam(state.players, roster);
+        List<Fighter> enemies = restoreTeam(state.enemies, roster);
+        Battle battle = new Battle(players, enemies, state.wave);
+        battle.turnOrder.clear();
+        state.turnOrder.forEach(id -> battle.turnOrder.add(roster.get(id)));
+        battle.turnIndex = state.cursor;
+        battle.turnNumber = state.turnNumber;
+        battle.ended = state.ended;
+        battle.log.clear();
+        battle.log.addAll(state.log);
+        return battle;
+    }
+
+    private static List<Fighter> restoreTeam(List<GameState.FighterState> states, Map<String, Fighter> roster) {
+        List<Fighter> fighters = new ArrayList<>();
+        for (GameState.FighterState state : states) {
+            Fighter fighter = Fighter.restore(state);
+            fighters.add(fighter);
+            roster.put(state.id, fighter);
+        }
+        return fighters;
     }
 
     public int getWave() {
@@ -135,6 +196,10 @@ public class Battle {
         }
 
         updateBattleState();
+        recordEvent(message);
+        if (ended) {
+            recordEvent(prompt());
+        }
         return message;
     }
 
@@ -146,7 +211,9 @@ public class Battle {
         }
 
         fighter.defend();
-        return fighter.name + " is defending!";
+        String message = fighter.name + " is defending!";
+        recordEvent(message);
+        return message;
     }
 
     public void next() {
@@ -157,10 +224,12 @@ public class Battle {
         updateBattleState();
 
         if (ended) {
+            recordEvent(prompt());
             return;
         }
 
         turnIndex = (turnIndex + 1) % turnOrder.size();
+        turnNumber++;
         skipDeadFighters();
     }
 

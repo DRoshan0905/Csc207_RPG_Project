@@ -46,11 +46,13 @@ public class UseItemInteractor implements UseItemInputBoundary {
         inventory.consume(item);
         item.use(target);
 
-        presenter.prepareSuccessView(new UseItemOutputData(
+        UseItemOutputData output = new UseItemOutputData(
                 dataAccess.getCurrentFighterName(),
                 item.getName(),
                 target.getName(),
                 target.getHp() - hpBefore,
-                heroIndex));
+                heroIndex);
+        dataAccess.recordItemUse(output.getMessage());
+        presenter.prepareSuccessView(output);
     }
 }

@@ -14,6 +14,7 @@ public class Fighter implements ItemTarget {
     public final int defense;
     public final int speed;
     private final boolean boss;
+    public final String assetId;
 
     public int hp;
     public boolean guarding;
@@ -38,6 +39,11 @@ public class Fighter implements ItemTarget {
     }
 
     public Fighter(String name, boolean player, int maxHp, int attack, int defense, int speed, boolean boss) {
+        this(name, player, maxHp, attack, defense, speed, boss, null);
+    }
+
+    public Fighter(String name, boolean player, int maxHp, int attack, int defense, int speed,
+                   boolean boss, String assetId) {
 
         this.name = name;
         this.player = player;
@@ -46,6 +52,7 @@ public class Fighter implements ItemTarget {
         this.defense = defense;
         this.speed = speed;
         this.boss = boss;
+        this.assetId = assetId;
 
         this.hp = maxHp;
         this.guarding = false;
@@ -53,6 +60,25 @@ public class Fighter implements ItemTarget {
 
     public boolean isBoss() {
         return boss;
+    }
+
+    GameState.FighterState snapshot(String id) {
+        return new GameState.FighterState(id, assetId, name, player, maxHp, hp, attack,
+                defense, speed, guarding, boss, wavesCleared, finishingBlows,
+                attackBonus, defenseBonus, hpBonus);
+    }
+
+    static Fighter restore(GameState.FighterState state) {
+        Fighter fighter = new Fighter(state.name, state.player, state.maxHp, state.attack,
+                state.defense, state.speed, state.boss, state.assetId);
+        fighter.hp = state.hp;
+        fighter.guarding = state.guarding;
+        fighter.wavesCleared = state.wavesCleared;
+        fighter.finishingBlows = state.finishingBlows;
+        fighter.attackBonus = state.attackBonus;
+        fighter.defenseBonus = state.defenseBonus;
+        fighter.hpBonus = state.hpBonus;
+        return fighter;
     }
 
     @Override

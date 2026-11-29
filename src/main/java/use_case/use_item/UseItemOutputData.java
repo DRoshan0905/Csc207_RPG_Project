@@ -34,4 +34,8 @@ public class UseItemOutputData {
     public int getHeroIndex() {
         return heroIndex;
     }
+
+    public String getMessage() {
+        return userName + " uses " + itemName + " on " + targetName + " (+" + hpRestored + " HP).";
+    }
 }

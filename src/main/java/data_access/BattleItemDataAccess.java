@@ -33,6 +33,11 @@ public class BattleItemDataAccess implements ItemDataAccessInterface {
     }
 
     @Override
+    public void recordItemUse(String message) {
+        battle.recordEvent(message);
+    }
+
+    @Override
     public boolean isHeroTurn() {
         return !battle.ended
                 && battle.current() != null
