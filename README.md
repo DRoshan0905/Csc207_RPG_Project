@@ -68,10 +68,18 @@ Steps
 3. Run src/main/java/app/Main.java (the app.Main class).
 4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
 5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
+6. Use **Save** or **Save & Exit** to keep your progress. A save requested during an
+   attack waits for the turn to finish. On the next launch, **Continue** restores the
+   saved wave, party, turn order, and inventory. **Battle Log** shows combat events
+   across waves, and **View Saved Log** is available from the title screen.
+
+The game stores one local save at `~/.rpg-project/save.json`. Continue also supports
+version 2 saves from the earlier Superpowers build. Starting a new game preserves the
+previous save until you confirm replacing it.
 
 Run the Maven build from the project root:
 mvn clean test
-The tests in `src/test/java/` cover wave advancement, stat scaling, and inventory carryover.
+The tests in `src/test/java/` cover combat, progression, and save/load and combat history.
 Notes
 - Five heroes and three enemies are currently configured in GameDataAccessObject with predefined statistics.
 - The game chooses a random battle background unless the background constant is changed.
