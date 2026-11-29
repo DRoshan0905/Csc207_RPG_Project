@@ -142,8 +142,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             heroes.add(fighter);
             game.art.put(fighter, art);
 
-            int[] skillEffects = {2, 3, 1, 11, 8};
-            art.skillEffect = gif("fx/" + skillEffects[i] + ".gif");
+            art.skillEffect = gif(
+                    "fx/" + (i + 1) + ".gif"
+            );
         }
 
         for (int i = 0; i < ENEMY_FOLDERS.length; i++) {
@@ -183,8 +184,6 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             }
         });
 
-        game.defendEffect = gif("fx/12.gif");
-        game.basicAttackEffect = gif("fx/5.gif");
         return game;
     }
 
