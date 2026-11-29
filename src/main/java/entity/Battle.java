@@ -1,3 +1,4 @@
+
 package entity;
 
 import java.util.ArrayList;
@@ -11,17 +12,15 @@ public class Battle {
     public final List<Fighter> enemies;
 
     private final List<Fighter> turnOrder;
-
-    private int turnIndex;
+    private final DamagePolicy damagePolicy;
     private final int wave;
     private final Random buffRandom;
 
+    private int turnIndex;
+
     public boolean ended;
 
-
-    public Battle(
-            List<Fighter> players,
-            List<Fighter> enemies) {
+    public Battle(List<Fighter> players, List<Fighter> enemies) {
         this(players, enemies, 1);
     }
 
@@ -29,19 +28,25 @@ public class Battle {
         this(players, enemies, wave, new Random());
     }
 
-    Battle(List<Fighter> players, List<Fighter> enemies, int wave, Random buffRandom) {
+    Battle(List<Fighter> players, List<Fighter> enemies,
+           int wave, Random buffRandom) {
+        this(players, enemies, wave, buffRandom,
+                new BasicDamagePolicy());
+    }
+
+    Battle(List<Fighter> players, List<Fighter> enemies,
+           int wave, Random buffRandom, DamagePolicy damagePolicy) {
 
         this.players = players;
         this.enemies = enemies;
         this.wave = wave;
-        this.buffRandom = buffRandom;
+        this.buffRandom = java.util.Objects.requireNonNull(buffRandom);
+        this.damagePolicy = java.util.Objects.requireNonNull(damagePolicy);
 
         this.turnOrder = new ArrayList<>();
-
         turnOrder.addAll(players);
         turnOrder.addAll(enemies);
 
-        // Faster fighters act first.
         turnOrder.sort(
                 Comparator.comparingInt(
                         (Fighter fighter) -> fighter.speed
@@ -59,16 +64,12 @@ public class Battle {
     }
 
     public boolean isVictory() {
-        return ended && players.stream().anyMatch(Fighter::alive)
+        return ended
+                && players.stream().anyMatch(Fighter::alive)
                 && enemies.stream().noneMatch(Fighter::alive);
     }
 
-    // --------------------------------------------------
-    // CURRENT TURN
-    // --------------------------------------------------
-
     public Fighter current() {
-
         if (ended || turnOrder.isEmpty()) {
             return null;
         }
@@ -76,51 +77,57 @@ public class Battle {
         return turnOrder.get(turnIndex);
     }
 
+    public boolean isValidTarget(Fighter attacker, Fighter target) {
+        if (ended || attacker == null || target == null) {
+            return false;
+        }
 
-    // --------------------------------------------------
-    // ATTACK
-    // --------------------------------------------------
+        if (!attacker.alive() || !target.alive()) {
+            return false;
+        }
+
+        if (attacker == target || attacker.player == target.player) {
+            return false;
+        }
+
+        if (attacker.player) {
+            return players.contains(attacker) && enemies.contains(target);
+        }
+
+        return enemies.contains(attacker) && players.contains(target);
+    }
 
     public String attack(Fighter target) {
-
         Fighter attacker = current();
 
         if (attacker == null) {
             return "Nobody can attack.";
         }
 
-        if (target == null || !target.alive()) {
+        if (!isValidTarget(attacker, target)) {
             return "Invalid target.";
         }
 
-        // Basic damage calculation.
-        int damage = Math.max(
-                1,
-                attacker.getAttack() - target.getDefense() / 2
-        );
-
-        // Defending reduces damage.
-        if (target.guarding) {
-            damage = Math.max(1, damage / 2);
-            target.stopDefending();
-        }
+        int damage = damagePolicy.calculate(attacker, target);
+        damage = Math.max(1, damage);
+        damage = Math.min(damage, target.getHp());
 
         target.takeDamage(damage);
+        target.stopDefending();
 
-        String message =
-                attacker.name
-                        + " dealt "
-                        + damage
-                        + " damage to "
-                        + target.name
-                        + ".";
+        String message = attacker.name
+                + " dealt "
+                + damage
+                + " damage to "
+                + target.name
+                + ".";
 
         if (!target.alive()) {
-            message += "\n"
-                    + target.name
-                    + " was defeated!";
+            message += "\n" + target.name + " was defeated!";
+
             if (attacker.player && enemies.contains(target)) {
                 String reward = attacker.recordFinishingBlow(buffRandom);
+
                 if (!reward.isEmpty()) {
                     message += "\n" + reward;
                 }
@@ -128,36 +135,21 @@ public class Battle {
         }
 
         updateBattleState();
-
         return message;
     }
 
-
-    // --------------------------------------------------
-    // DEFEND
-    // --------------------------------------------------
-
     public String defend() {
-
         Fighter fighter = current();
 
-        if (fighter == null) {
+        if (fighter == null || !fighter.alive()) {
             return "Nobody can defend.";
         }
 
         fighter.defend();
-
-        return fighter.name
-                + " is defending!";
+        return fighter.name + " is defending!";
     }
 
-
-    // --------------------------------------------------
-    // NEXT TURN
-    // --------------------------------------------------
-
     public void next() {
-
         if (ended || turnOrder.isEmpty()) {
             return;
         }
@@ -168,15 +160,11 @@ public class Battle {
             return;
         }
 
-        turnIndex =
-                (turnIndex + 1) % turnOrder.size();
-
+        turnIndex = (turnIndex + 1) % turnOrder.size();
         skipDeadFighters();
     }
 
-
     private void skipDeadFighters() {
-
         if (turnOrder.isEmpty()) {
             return;
         }
@@ -186,58 +174,38 @@ public class Battle {
         while (!turnOrder.get(turnIndex).alive()
                 && checked < turnOrder.size()) {
 
-            turnIndex =
-                    (turnIndex + 1) % turnOrder.size();
-
+            turnIndex = (turnIndex + 1) % turnOrder.size();
             checked++;
         }
     }
 
-
-    // --------------------------------------------------
-    // TURN PREVIEW
-    // --------------------------------------------------
-
     public List<Fighter> preview(int amount) {
+        List<Fighter> result = new ArrayList<>();
 
-        List<Fighter> result =
-                new ArrayList<>();
-
-        if (turnOrder.isEmpty()) {
+        if (ended || turnOrder.isEmpty() || amount <= 0) {
             return result;
         }
 
         int index = turnIndex;
 
-        while (result.size() < amount) {
+        if (turnOrder.stream().noneMatch(Fighter::alive)) {
+            return result;
+        }
 
-            Fighter fighter =
-                    turnOrder.get(index);
+        while (result.size() < amount) {
+            Fighter fighter = turnOrder.get(index);
 
             if (fighter.alive()) {
                 result.add(fighter);
             }
 
-            index =
-                    (index + 1) % turnOrder.size();
-
-            // Avoid infinite loop if everyone is dead.
-            if (index == turnIndex
-                    && result.isEmpty()) {
-                break;
-            }
+            index = (index + 1) % turnOrder.size();
         }
 
         return result;
     }
 
-
-    // --------------------------------------------------
-    // BATTLE STATE
-    // --------------------------------------------------
-
     private void updateBattleState() {
-
         boolean playersAlive =
                 players.stream().anyMatch(Fighter::alive);
 
@@ -247,13 +215,7 @@ public class Battle {
         ended = !playersAlive || !enemiesAlive;
     }
 
-
-    // --------------------------------------------------
-    // MESSAGE FOR UI
-    // --------------------------------------------------
-
     public String prompt() {
-
         if (players.stream().noneMatch(Fighter::alive)) {
             return "Your party was defeated.";
         }
