@@ -5,7 +5,9 @@ import entity.HealingItem;
 import entity.Inventory;
 import entity.Item;
 import entity.ReviveItem;
+import entity.PoisonEffect;
 import entity.Stat;
+import entity.StatusEffectItem;
 import entity.WeakenItem;
 
 import java.util.LinkedHashMap;
@@ -36,6 +38,8 @@ public class ItemCatalog {
                 ELEMENTS + "#7");
         register(new WeakenItem("Rust Powder", Stat.DEFENSE, 30), 2,
                 ELEMENTS + "#3");
+        register(new StatusEffectItem("Poison Vial", "Poison: 8% HP x3 turns",
+                () -> new PoisonEffect(8, 3)), 2, ELEMENTS + "#4");
     }
 
     private void register(Item item, int quantity, String iconPath) {

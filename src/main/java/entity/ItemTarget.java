@@ -27,4 +27,10 @@ public interface ItemTarget {
 
     /** Raises the stat by the given amount for the rest of the battle. */
     void raiseStat(Stat stat, int amount);
+
+    /** Starts a status effect such as poison. */
+    void addEffect(StatusEffect effect);
+
+    /** True if an effect with this name is active. */
+    boolean hasEffect(String name);
 }
