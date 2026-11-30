@@ -4,7 +4,8 @@ import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
 import entity.Inventory;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import view.BattleView;
 
 import javax.swing.SwingUtilities;
@@ -18,8 +19,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BattleCheckpointTest {
-    @Test
-    void checkpointWaitsForTheAnimatedHitAndTurnAdvancement() throws Exception {
+    @ParameterizedTest(name = "{0} damage is logged before the save checkpoint")
+    @CsvSource({"Attack, 60, 26", "Skill, 130, 39"})
+    void checkpointWaitsForTheAnimatedHitAndTurnAdvancement(
+            String action, int buttonY, int expectedDamage) throws Exception {
         Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90, false, "warrior");
         Fighter slime = new Fighter("Slime", false, 50, 15, 8, 60, false, "slime");
         GameAssets assets = new GameAssets();
@@ -39,16 +42,18 @@ class BattleCheckpointTest {
                 BattleView view = Main.createBattleView(assets, () -> {});
                 panel.set(view);
                 view.setSize(1080, 640);
-                click(view, 900, 60);
+                click(view, 900, buttonY);
                 click(view, 130, 390);
                 view.atCheckpoint(ready::countDown);
-                assertEquals(1, ready.getCount(), "The animation is still running");
+                assertEquals(1, ready.getCount(), action + " animation is still running");
             });
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             SwingUtilities.invokeAndWait(() -> {
-                assertEquals(24, slime.getHp());
+                assertEquals(50 - expectedDamage, slime.getHp());
                 assertSame(slime, assets.battle.current());
                 assertEquals(2, assets.battle.getLog().size());
+                assertTrue(assets.battle.getLog().get(1).contains(
+                        "dealt " + expectedDamage + " damage to Slime"));
                 assertTrue(panel.get().hasUnsavedChanges());
             });
         } finally {

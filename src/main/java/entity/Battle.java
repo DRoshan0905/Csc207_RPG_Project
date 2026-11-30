@@ -159,6 +159,11 @@ public class Battle {
     }
 
     public String attack(Fighter target) {
+        return attackWithPolicy(target, damagePolicy);
+    }
+
+    public String attackWithPolicy(Fighter target, DamagePolicy policy) {
+        java.util.Objects.requireNonNull(policy);
         Fighter attacker = current();
 
         if (attacker == null) {
@@ -169,7 +174,7 @@ public class Battle {
             return "Invalid target.";
         }
 
-        int damage = damagePolicy.calculate(attacker, target);
+        int damage = policy.calculate(attacker, target);
         damage = Math.max(1, damage);
         damage = Math.min(damage, target.getHp());
 

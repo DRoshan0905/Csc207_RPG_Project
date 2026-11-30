@@ -3,6 +3,7 @@ package use_case;
 
 import entity.Battle;
 import entity.Fighter;
+import entity.SkillRegistry;
 import view.BattleViewModel;
 
 public class Combat {
@@ -22,42 +23,62 @@ public class Combat {
         DEFEND
     }
 
-    public static abstract class Action {
+    public interface CombatAction {
+        void execute(Fighter target);
+        AnimationType animationType();
+    }
+
+    public static abstract class Action implements CombatAction {
 
         protected final Battle battle;
         protected final OutputBoundary presenter;
 
         protected Action(Battle battle, OutputBoundary presenter) {
-            this.battle = battle;
-            this.presenter = presenter;
+            this.battle = java.util.Objects.requireNonNull(battle);
+            this.presenter = java.util.Objects.requireNonNull(presenter);
         }
-
-        public abstract void execute(Fighter target);
-
-        public abstract AnimationType animationType();
     }
 
-    public static class Attack extends Action {
+    public static abstract class DamagingAction extends Action {
 
-        public Attack(Battle battle, OutputBoundary presenter) {
+        protected DamagingAction(Battle battle, OutputBoundary presenter) {
             super(battle, presenter);
         }
 
-        @Override
-        public void execute(Fighter target) {
-            Fighter attacker = battle.current();
+        protected abstract entity.DamagePolicy damagePolicy(Fighter attacker);
 
+        @Override
+        public final void execute(Fighter target) {
+            Fighter attacker = battle.current();
             if (attacker == null) {
                 presenter.fail("No active fighter.");
                 return;
             }
-
             if (!battle.isValidTarget(attacker, target)) {
                 presenter.fail("Choose a living enemy target.");
                 return;
             }
+            presenter.success(battle.attackWithPolicy(target, damagePolicy(attacker)));
+        }
+    }
 
-            presenter.success(battle.attack(target));
+    public static class Attack extends DamagingAction {
+
+        private final entity.DamagePolicy policy;
+
+        public Attack(Battle battle, OutputBoundary presenter) {
+            this(battle, presenter, new entity.BasicDamagePolicy());
+        }
+
+        public Attack(Battle battle, OutputBoundary presenter,
+                      entity.DamagePolicy policy) {
+            super(battle, presenter);
+            this.policy = java.util.Objects.requireNonNull(policy);
+        }
+
+        @Override
+        protected entity.DamagePolicy damagePolicy(Fighter attacker) {
+            return policy;
         }
 
         @Override
@@ -66,27 +87,22 @@ public class Combat {
         }
     }
 
-    public static class Skill extends Action {
+    public static class Skill extends DamagingAction {
+
+        private final SkillRegistry skills;
 
         public Skill(Battle battle, OutputBoundary presenter) {
+            this(battle, presenter, new SkillRegistry());
+        }
+
+        public Skill(Battle battle, OutputBoundary presenter, SkillRegistry skills) {
             super(battle, presenter);
+            this.skills = java.util.Objects.requireNonNull(skills);
         }
 
         @Override
-        public void execute(Fighter target) {
-            Fighter attacker = battle.current();
-
-            if (attacker == null) {
-                presenter.fail("No active fighter.");
-                return;
-            }
-
-            if (!battle.isValidTarget(attacker, target)) {
-                presenter.fail("Choose a living enemy target.");
-                return;
-            }
-
-            presenter.success(battle.attack(target));
+        protected entity.DamagePolicy damagePolicy(Fighter attacker) {
+            return skills.forFighter(attacker);
         }
 
         @Override

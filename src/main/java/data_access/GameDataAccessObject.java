@@ -71,6 +71,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             "Wizard"
     };
 
+    private static final int[] HERO_SKILL_EFFECTS = {2, 8, 11, 3, 1};
+
     // HP, attack, defense, speed.
     private static final int[][] HERO_STATS = {
             {160, 34, 24, 75},
@@ -155,7 +157,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         for (Fighter fighter : battle.players) {
             int heroIndex = heroFolders.indexOf(fighter.assetId);
             GameAssets.Art art = loadArt("char/" + fighter.assetId + "/", heroIndex != 0);
-            art.skillEffect = gif("fx/" + (heroIndex + 1) + ".gif");
+            art.skillEffect = gif("fx/" + HERO_SKILL_EFFECTS[heroIndex] + ".gif");
             game.art.put(fighter, art);
         }
         for (Fighter fighter : battle.enemies) {
@@ -174,6 +176,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             }
         });
 
+        game.heroAttackEffect = gif("fx/5.gif");
+        game.enemyAttackEffect = gif("fx/6.gif");
+        game.defendEffect = gif("fx/12.gif");
         return game;
     }
 

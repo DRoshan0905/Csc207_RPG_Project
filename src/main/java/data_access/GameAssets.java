@@ -14,6 +14,9 @@ public class GameAssets {
     public Battle battle;
     public BufferedImage background;
     public int backgroundId;
+    public Clip heroAttackEffect;
+    public Clip enemyAttackEffect;
+    public Clip defendEffect;
 
     public final Map<Fighter, Art> art = new HashMap<>();
 
