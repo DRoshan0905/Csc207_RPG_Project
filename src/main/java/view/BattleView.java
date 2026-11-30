@@ -6,6 +6,8 @@ import entity.Fighter;
 import entity.Stat;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunViewModel;
@@ -95,7 +97,10 @@ public class BattleView extends JPanel {
 
     private final CombatController combatController;
     private final BattleViewModel viewModel;
-    private final Runnable onVictory;
+    private final Runnable onBattleEnded;
+    private boolean endReported;
+    private final EnemyDropsController dropsController;
+    private final EnemyDropsViewModel dropsViewModel;
     private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
@@ -155,9 +160,11 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            EnemyDropsController dropsController,
+            EnemyDropsViewModel dropsViewModel,
             RunController runController,
             RunViewModel runViewModel,
-            Runnable onVictory) {
+            Runnable onBattleEnded) {
 
         this.assets = assets;
         this.battle = assets.battle;
@@ -168,7 +175,9 @@ public class BattleView extends JPanel {
         this.animationProvider = new AssetAnimationProvider(assets);
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
-        this.onVictory = onVictory;
+        this.onBattleEnded = onBattleEnded;
+        this.dropsController = dropsController;
+        this.dropsViewModel = dropsViewModel;
         this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
@@ -702,6 +711,8 @@ public class BattleView extends JPanel {
             choosing = false;
             itemMenu.close();
             viewModel.setMessage(message);
+            battle.next(); // counts the escaping turn
+            reportBattleEnded();
             return;
         }
 
@@ -712,6 +723,10 @@ public class BattleView extends JPanel {
 
     private void finishTurn() {
 
+        // Defeated enemies may drop items before the next turn starts.
+        dropsController.collectDrops();
+        String drops = dropsViewModel.getMessage();
+
         battle.next();
 
         target = null;
@@ -720,14 +735,22 @@ public class BattleView extends JPanel {
 
         viewModel.setMessage(
                 viewModel.getMessage()
+                        + (drops.isEmpty() ? "" : "\n" + drops)
                         + "\n"
                         + battle.prompt()
         );
 
         readyAt =
                 System.currentTimeMillis();
-        if (battle.isVictory()) {
-            onVictory.run();
+        // Victory or defeat: report it once so the results screen can open.
+        reportBattleEnded();
+    }
+
+    // Victory, defeat or escape: report it once so the results screen can open.
+    private void reportBattleEnded() {
+        if (battle.ended && !endReported) {
+            endReported = true;
+            onBattleEnded.run();
         }
     }
 
