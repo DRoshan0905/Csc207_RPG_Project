@@ -9,9 +9,13 @@ import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunPresenter;
+import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
 import use_case.enemy_drops.EnemyDropsInteractor;
+import use_case.run.RunInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
@@ -87,6 +91,9 @@ public class Main {
         EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
                 new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables),
                 new EnemyDropsPresenter(dropsViewModel), random::nextDouble));
+        RunViewModel runViewModel = new RunViewModel();
+        RunController runController = new RunController(
+                new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
 
         JButton nextWave = new JButton("Next Wave");
         nextWave.setEnabled(false);
@@ -98,6 +105,7 @@ public class Main {
 
         BattleView view = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
                 dropsController, dropsViewModel,
+                runController, runViewModel,
                 () -> nextWave.setEnabled(true));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view, BorderLayout.CENTER);
