@@ -1,5 +1,6 @@
 package data_access;
 
+import entity.BuffItem;
 import entity.HealingItem;
 import entity.Inventory;
 import entity.Item;
@@ -29,6 +30,10 @@ public class ItemCatalog {
         register(new HealingItem("Super Potion", 70), 1, POTIONS + "#3");
         register(new ReviveItem("Revive"), 1,
                 "medieval-fantasy/hud/full-heart.png");
+        register(new BuffItem("Power Tonic", Stat.ATTACK, 25), 2,
+                POTIONS + "#1");
+        register(new BuffItem("Iron Skin", Stat.DEFENSE, 30), 2,
+                POTIONS + "#2");
         register(new WeakenItem("Hex Orb", Stat.ATTACK, 25), 2,
                 ELEMENTS + "#7");
         register(new WeakenItem("Rust Powder", Stat.DEFENSE, 30), 2,

@@ -76,6 +76,8 @@ public class BattleView extends JPanel {
     private static final Color TEXT =
             new Color(239, 248, 255);
 
+    private static final Color BUFFED = new Color(120, 230, 140);
+
     private static final Color ACCENT =
             new Color(105, 217, 242);
 
@@ -1725,18 +1727,9 @@ public class BattleView extends JPanel {
                 TEXT
         );
 
-        text(
-                g,
-                "ATK "
-                        + fighter.getAttack()
-                        + "  DEF "
-                        + fighter.getDefense(),
-
-                rectangle.x + 9,
-                rectangle.y + 100,
-                10,
-                TEXT
-        );
+        // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
+        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + 100);
+        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + 100);
 
         text(
                 g,
@@ -1816,6 +1809,16 @@ public class BattleView extends JPanel {
                 rectangle.width,
                 rectangle.height
         );
+    }
+
+    // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
+    private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
+        boolean buffed = fighter.isBuffed(stat);
+        String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
+
+        text(g, label, x, y, 10, buffed ? BUFFED : TEXT);
+
+        return x + g.getFontMetrics(new Font("Dialog", Font.BOLD, 10)).stringWidth(label);
     }
 
     private void text(
