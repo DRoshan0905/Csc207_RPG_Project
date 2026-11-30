@@ -1,7 +1,9 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class Fighter implements ItemTarget {
@@ -26,6 +28,10 @@ public class Fighter implements ItemTarget {
     private enum Buff {
         ATTACK, DEFENSE, HP
     }
+
+    // How much each stat has been lowered by items.
+    private final Map<Stat, Integer> reductions =
+            new EnumMap<>(Stat.class);
 
     public Fighter(
             String name,
@@ -73,14 +79,6 @@ public class Fighter implements ItemTarget {
     @Override
     public int getMaxHp() {
         return maxHp + 5 * wavesCleared + hpBonus;
-    }
-
-    public int getAttack() {
-        return attack + wavesCleared + attackBonus;
-    }
-
-    public int getDefense() {
-        return defense + wavesCleared + defenseBonus;
     }
 
     public int getFinishingBlows() {
@@ -132,6 +130,39 @@ public class Fighter implements ItemTarget {
     @Override
     public void restoreHp(int amount) {
         hp = Math.min(getMaxHp(), hp + amount);
+    }
+
+    @Override
+    public int getStat(Stat stat) {
+        return getBaseStat(stat) - reductions.getOrDefault(stat, 0);
+    }
+
+    @Override
+    public int getBaseStat(Stat stat) {
+        // Includes wave scaling and finishing-blow buffs, but not item reductions.
+        return stat == Stat.ATTACK
+                ? attack + wavesCleared + attackBonus
+                : defense + wavesCleared + defenseBonus;
+    }
+
+    @Override
+    public void lowerStat(Stat stat, int amount) {
+        reductions.merge(stat, amount, Integer::sum);
+    }
+
+    /** Attack after any reductions. Use this in damage formulas. */
+    public int getAttack() {
+        return getStat(Stat.ATTACK);
+    }
+
+    /** Defense after any reductions. Use this in damage formulas. */
+    public int getDefense() {
+        return getStat(Stat.DEFENSE);
+    }
+
+    /** True if an item has lowered this stat. */
+    public boolean isWeakened(Stat stat) {
+        return getStat(stat) < getBaseStat(stat);
     }
 
     public void takeDamage(int damage) {
