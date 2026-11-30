@@ -9,7 +9,7 @@ Project Description
 Domain
 A Java Swing turn-based role-playing game (RPG) battle application. A party of five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
-The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, and enemy-weakening items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
+The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
 
 Team Member	MVP Use Case
@@ -34,6 +34,8 @@ ReviveItem
 Revives an eligible defeated target.
 WeakenItem
 Lowers an enemy's ATK or DEF for the rest of the battle. Uses stack, but a stat never drops below half of its base value.
+StatusEffect / PoisonEffect / StatusEffectItem
+Effects that last several turns. Poison Vial poisons an enemy for 3 turns, dealing 8% of its max HP at the start of each of its turns; active effects and turns left show under the enemy (e.g. "Poison 2"). New effects implement StatusEffect without changing Battle.
 ItemTarget
 Interface for entities that can be targeted by an item.
 Stat / TargetSide

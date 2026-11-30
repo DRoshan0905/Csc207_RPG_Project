@@ -1,10 +1,13 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.StringJoiner;
 
 public class Fighter implements ItemTarget {
 
@@ -30,6 +33,9 @@ public class Fighter implements ItemTarget {
     }
 
     // How much each stat has been lowered by items.
+    // Active status effects, in the order they were applied.
+    private final List<StatusEffect> effects = new ArrayList<>();
+
     private final Map<Stat, Integer> reductions =
             new EnumMap<>(Stat.class);
 
@@ -158,6 +164,43 @@ public class Fighter implements ItemTarget {
     /** Defense after any reductions. Use this in damage formulas. */
     public int getDefense() {
         return getStat(Stat.DEFENSE);
+    }
+
+    @Override
+    public void addEffect(StatusEffect effect) {
+        effects.add(effect);
+    }
+
+    @Override
+    public boolean hasEffect(String name) {
+        return effects.stream().anyMatch(e -> e.getName().equals(name));
+    }
+
+    public List<StatusEffect> getEffects() {
+        return Collections.unmodifiableList(effects);
+    }
+
+    /**
+     * Applies every active effect at the start of this fighter's turn and
+     * removes the ones that have run out. Returns what happened, or "".
+     */
+    public String startTurn() {
+        StringJoiner messages = new StringJoiner("\n");
+        Iterator<StatusEffect> it = effects.iterator();
+
+        while (it.hasNext() && alive()) {
+            StatusEffect effect = it.next();
+            messages.add(effect.onTurnStart(this));
+            if (effect.isExpired()) {
+                it.remove();
+            }
+        }
+
+        if (!alive()) {
+            effects.clear();
+        }
+
+        return messages.toString();
     }
 
     /** True if an item has lowered this stat. */

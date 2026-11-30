@@ -4,7 +4,10 @@ import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
 import entity.Stat;
+import entity.StatusEffect;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.status_effects.StatusEffectsController;
+import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 
 import javax.swing.*;
@@ -92,6 +95,8 @@ public class BattleView extends JPanel {
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
     private final Runnable onVictory;
+    private final StatusEffectsController effectsController;
+    private final StatusEffectsViewModel effectsViewModel;
 
     private final Map<String, Combat.Action> actions;
 
@@ -149,6 +154,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            StatusEffectsController effectsController,
+            StatusEffectsViewModel effectsViewModel,
             Runnable onVictory) {
 
         this.assets = assets;
@@ -161,6 +168,8 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onVictory = onVictory;
+        this.effectsController = effectsController;
+        this.effectsViewModel = effectsViewModel;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -677,12 +686,23 @@ public class BattleView extends JPanel {
 
         battle.next();
 
+        // Status effects such as poison act as the next turn starts.
+        effectsController.startTurn();
+        String effects = effectsViewModel.getMessage();
+        // Start the death animation for anything an effect defeated.
+        for (Fighter enemy : battle.enemies) {
+            if (!enemy.alive()) {
+                deaths.putIfAbsent(enemy, System.currentTimeMillis());
+            }
+        }
+
         target = null;
         choosing = false;
         itemMenu.close();
 
         viewModel.setMessage(
                 viewModel.getMessage()
+                        + (effects.isEmpty() ? "" : "\n" + effects)
                         + "\n"
                         + battle.prompt()
         );
@@ -1389,42 +1409,59 @@ public class BattleView extends JPanel {
         g.dispose();
     }
 
-    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened.
+    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened,
+    // and its status effects with turns left, such as "Poison 2".
     private void drawDebuffs(
             Graphics2D g,
             Fighter fighter,
             Point point) {
 
-        StringBuilder label = new StringBuilder();
+        StringBuilder stats = new StringBuilder();
 
         for (Stat stat : Stat.values()) {
             if (fighter.isWeakened(stat)) {
-                if (label.length() > 0) {
-                    label.append(' ');
+                if (stats.length() > 0) {
+                    stats.append(' ');
                 }
 
-                label.append(stat.label()).append('\u2193');
+                stats.append(stat.label()).append('\u2193');
             }
         }
 
-        if (label.length() == 0) {
-            return;
+        StringBuilder effects = new StringBuilder();
+
+        for (StatusEffect effect : fighter.getEffects()) {
+            if (effects.length() > 0) {
+                effects.append("  ");
+            }
+
+            effects.append(effect.getName()).append(' ').append(effect.getTurnsLeft());
         }
 
+        int y = point.y + 52;
+
+        if (stats.length() > 0) {
+            centeredLabel(g, stats.toString(), point.x, y, new Color(196, 140, 255));
+            y += 14;
+        }
+
+        if (effects.length() > 0) {
+            centeredLabel(g, effects.toString(), point.x, y, new Color(140, 230, 110));
+        }
+    }
+
+    // A small label on a dark pill so it stays readable on any background.
+    private void centeredLabel(Graphics2D g, String label, int centerX, int y, Color color) {
         int width =
                 g.getFontMetrics(
                                 new Font("Dialog", Font.BOLD, 11)
                         )
-                        .stringWidth(label.toString());
+                        .stringWidth(label);
 
-        text(
-                g,
-                label.toString(),
-                point.x - width / 2,
-                point.y + 52,
-                11,
-                new Color(196, 140, 255)
-        );
+        g.setColor(new Color(8, 18, 26, 190));
+        g.fillRoundRect(centerX - width / 2 - 5, y - 11, width + 10, 15, 8, 8);
+
+        text(g, label, centerX - width / 2, y, 11, color);
     }
 
     //TURN TRACKER

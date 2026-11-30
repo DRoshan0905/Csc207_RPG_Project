@@ -5,8 +5,12 @@ import data_access.GameDataAccessInterface;
 import data_access.GameDataAccessObject;
 import entity.Battle;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.status_effects.StatusEffectsController;
+import interface_adapter.status_effects.StatusEffectsPresenter;
+import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
+import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
@@ -76,6 +80,10 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
+        StatusEffectsViewModel effectsViewModel = new StatusEffectsViewModel();
+        StatusEffectsController effectsController = new StatusEffectsController(
+                new StatusEffectsInteractor(battle, new StatusEffectsPresenter(effectsViewModel)));
+
         JButton nextWave = new JButton("Next Wave");
         nextWave.setEnabled(false);
         nextWave.addActionListener(event -> {
@@ -85,6 +93,7 @@ public class Main {
         });
 
         BattleView view = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                effectsController, effectsViewModel,
                 () -> nextWave.setEnabled(true));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view, BorderLayout.CENTER);

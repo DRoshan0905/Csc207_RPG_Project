@@ -21,4 +21,10 @@ public interface ItemTarget {
 
     /** Lowers the stat by the given amount for the rest of the battle. */
     void lowerStat(Stat stat, int amount);
+
+    /** Starts a status effect such as poison. */
+    void addEffect(StatusEffect effect);
+
+    /** True if an effect with this name is active. */
+    boolean hasEffect(String name);
 }
