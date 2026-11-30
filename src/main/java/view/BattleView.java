@@ -5,6 +5,8 @@ import entity.Battle;
 import entity.Fighter;
 import entity.Stat;
 import entity.StatusEffect;
+import interface_adapter.combat.BattleViewModel;
+import interface_adapter.combat.CombatController;
 import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
@@ -98,7 +100,7 @@ public class BattleView extends JPanel {
     private final Battle battle;
     private final Fighter boss;
 
-    private final Combat.Controller combatController;
+    private final CombatController combatController;
     private final BattleViewModel viewModel;
     private final Runnable onBattleEnded;
     private boolean endReported;
@@ -160,7 +162,7 @@ public class BattleView extends JPanel {
 
     public BattleView(
             GameAssets assets,
-            Combat.Controller combatController,
+            CombatController combatController,
             BattleViewModel viewModel,
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,

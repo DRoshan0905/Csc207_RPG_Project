@@ -12,6 +12,9 @@ import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.combat.BattleViewModel;
+import interface_adapter.combat.CombatController;
+import interface_adapter.combat.CombatPresenter;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
 import interface_adapter.run.RunViewModel;
@@ -26,7 +29,6 @@ import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
-import view.BattleViewModel;
 import view.ItemMenuView;
 
 import javax.swing.JFrame;
@@ -88,13 +90,13 @@ public class Main {
     private static void showBattle(JFrame window, GameDataAccessInterface dataAccess, GameAssets assets) {
         Battle battle = assets.battle;
         BattleViewModel viewModel = new BattleViewModel();
-        Combat.OutputBoundary presenter = new Combat.Presenter(viewModel);
+        Combat.OutputBoundary presenter = new CombatPresenter(viewModel);
 
         Map<String, Combat.Action> actions = new LinkedHashMap<>();
         actions.put("Attack", new Combat.Attack(battle, presenter));
         actions.put("Defend", new Combat.Defend(battle, presenter));
         actions.put("Skill", new Combat.Skill(battle, presenter));
-        Combat.Controller controller = new Combat.Controller(new Combat.Interactor());
+        CombatController controller = new CombatController(new Combat.Interactor());
 
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
