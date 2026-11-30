@@ -5,6 +5,9 @@ import data_access.GameDataAccessInterface;
 import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
 import entity.Battle;
+import interface_adapter.battle_results.BattleResultsController;
+import interface_adapter.battle_results.BattleResultsPresenter;
+import interface_adapter.battle_results.BattleResultsViewModel;
 import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
@@ -14,20 +17,24 @@ import interface_adapter.run.RunPresenter;
 import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
+import use_case.battle_results.BattleResultsInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
+import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
 
-import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
+import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
@@ -35,18 +42,20 @@ import java.util.concurrent.ExecutionException;
 
 public class Main {
 
+    private static final int RESULTS_DELAY_MS = 1400;
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             GameDataAccessInterface dataAccess = new GameDataAccessObject();
             JFrame window = new JFrame("RPG Battle");
             window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             window.setMinimumSize(new Dimension(1120, 700));
-            loadBattle(window, dataAccess, null, null);
+            loadBattle(window, dataAccess, null);
         });
     }
 
     private static void loadBattle(JFrame window, GameDataAccessInterface dataAccess,
-                                   GameAssets previous, JButton nextWave) {
+                                   GameAssets previous) {
         new SwingWorker<GameAssets, Void>() {
             @Override
             protected GameAssets doInBackground() throws Exception {
@@ -64,9 +73,9 @@ public class Main {
                     showBattle(window, dataAccess, assets);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showLoadError(window, nextWave, exception);
+                    showLoadError(window, exception);
                 } catch (ExecutionException exception) {
-                    showLoadError(window, nextWave, exception.getCause());
+                    showLoadError(window, exception.getCause());
                 }
             }
         }.execute();
@@ -95,21 +104,20 @@ public class Main {
         RunController runController = new RunController(
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
 
-        JButton nextWave = new JButton("Next Wave");
-        nextWave.setEnabled(false);
-        nextWave.addActionListener(event -> {
-            nextWave.setEnabled(false);
-            nextWave.setText("Loading...");
-            loadBattle(window, dataAccess, assets, nextWave);
-        });
+        BattleResultsViewModel resultsViewModel = new BattleResultsViewModel();
+        // Created now so it counts only the items used during this battle.
+        BattleResultsController resultsController = new BattleResultsController(
+                new BattleResultsInteractor(battle, assets.inventory,
+                        new BattleResultsPresenter(resultsViewModel)));
 
-        BattleView view = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+        BattleView[] view = new BattleView[1];
+        view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
                 dropsController, dropsViewModel,
                 runController, runViewModel,
-                () -> nextWave.setEnabled(true));
+                () -> showResults(window, dataAccess, assets, view[0],
+                        resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());
-        content.add(view, BorderLayout.CENTER);
-        content.add(nextWave, BorderLayout.SOUTH);
+        content.add(view[0], BorderLayout.CENTER);
         window.setContentPane(content);
 
         if (window.isVisible()) {
@@ -122,11 +130,36 @@ public class Main {
         }
     }
 
-    private static void showLoadError(JFrame window, JButton nextWave, Throwable error) {
-        if (nextWave != null) {
-            nextWave.setText("Next Wave");
-            nextWave.setEnabled(true);
-        }
+    /** After a short pause for the last animation, swap the battle for the results screen. */
+    private static void showResults(JFrame window, GameDataAccessInterface dataAccess,
+                                    GameAssets assets, BattleView battleView,
+                                    BattleResultsController resultsController,
+                                    BattleResultsViewModel resultsViewModel) {
+        Timer delay = new Timer(RESULTS_DELAY_MS, event -> {
+            BufferedImage backdrop = new BufferedImage(
+                    Math.max(1, battleView.getWidth()), Math.max(1, battleView.getHeight()),
+                    BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = backdrop.createGraphics();
+            battleView.paint(g);
+            g.dispose();
+
+            BattleResultsView results = new BattleResultsView(resultsViewModel, backdrop,
+                    () -> loadBattle(window, dataAccess, assets),
+                    () -> loadBattle(window, dataAccess, null),
+                    () -> {
+                        window.dispose();
+                        System.exit(0);
+                    });
+            resultsController.showResults();
+            window.setContentPane(results);
+            window.validate();
+            window.repaint();
+        });
+        delay.setRepeats(false);
+        delay.start();
+    }
+
+    private static void showLoadError(JFrame window, Throwable error) {
         JOptionPane.showMessageDialog(window.isVisible() ? window : null,
                 "Could not load game:\n" + error.getMessage(), "Loading Error", JOptionPane.ERROR_MESSAGE);
     }
