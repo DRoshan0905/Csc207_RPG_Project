@@ -4,7 +4,6 @@ package use_case;
 import entity.Battle;
 import entity.Fighter;
 import entity.SkillRegistry;
-import view.BattleViewModel;
 
 public class Combat {
 
@@ -140,38 +139,6 @@ public class Combat {
             if (action != null) {
                 action.execute(target);
             }
-        }
-    }
-
-    public static class Controller {
-
-        private final InputBoundary inputBoundary;
-
-        public Controller(InputBoundary inputBoundary) {
-            this.inputBoundary = inputBoundary;
-        }
-
-        public void execute(Action action, Fighter target) {
-            inputBoundary.execute(action, target);
-        }
-    }
-
-    public static class Presenter implements OutputBoundary {
-
-        private final BattleViewModel viewModel;
-
-        public Presenter(BattleViewModel viewModel) {
-            this.viewModel = viewModel;
-        }
-
-        @Override
-        public void success(String message) {
-            viewModel.setMessage(message);
-        }
-
-        @Override
-        public void fail(String message) {
-            viewModel.setMessage(message);
         }
     }
 }

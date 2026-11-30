@@ -5,10 +5,12 @@ import data_access.GameDataAccessInterface;
 import data_access.GameDataAccessObject;
 import entity.Battle;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.combat.BattleViewModel;
+import interface_adapter.combat.CombatController;
+import interface_adapter.combat.CombatPresenter;
 import use_case.Combat;
 import use_case.WaveProgression;
 import view.BattleView;
-import view.BattleViewModel;
 import view.ItemMenuView;
 
 import javax.swing.JButton;
@@ -65,13 +67,13 @@ public class Main {
     private static void showBattle(JFrame window, GameDataAccessInterface dataAccess, GameAssets assets) {
         Battle battle = assets.battle;
         BattleViewModel viewModel = new BattleViewModel();
-        Combat.OutputBoundary presenter = new Combat.Presenter(viewModel);
+        Combat.OutputBoundary presenter = new CombatPresenter(viewModel);
 
         Map<String, Combat.Action> actions = new LinkedHashMap<>();
         actions.put("Attack", new Combat.Attack(battle, presenter));
         actions.put("Defend", new Combat.Defend(battle, presenter));
         actions.put("Skill", new Combat.Skill(battle, presenter));
-        Combat.Controller controller = new Combat.Controller(new Combat.Interactor());
+        CombatController controller = new CombatController(new Combat.Interactor());
 
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);

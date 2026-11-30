@@ -53,10 +53,10 @@ src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
 ├── use_case/            # Combat and item application logic
-├── interface_adapter/   # Item controllers, presenters, view models
+├── interface_adapter/   # Combat and item controllers, presenters, view models
 ├── data_access/         # Asset loading, caching, item catalog
 └── view/                # Swing interface and battle rendering
-The application is being refined toward Clean Architecture and SOLID principles. The existing Combat.Presenter still directly references BattleViewModel, and BattleView still advances battle state; these dependencies are candidates for refactoring rather than claims of full architectural compliance.
+The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). BattleView still advances battle state; that dependency is a candidate for refactoring rather than a claim of full architectural compliance.
 How to Run
 Requirements
 - JDK 11 or newer

@@ -1,4 +1,4 @@
-package view;
+package interface_adapter.combat;
 
 public class BattleViewModel {
 

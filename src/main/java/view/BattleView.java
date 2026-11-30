@@ -3,6 +3,8 @@ package view;
 import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
+import interface_adapter.combat.BattleViewModel;
+import interface_adapter.combat.CombatController;
 import interface_adapter.items.ItemsViewModel;
 import use_case.Combat;
 
@@ -88,7 +90,7 @@ public class BattleView extends JPanel {
     private final Battle battle;
     private final Fighter boss;
 
-    private final Combat.Controller combatController;
+    private final CombatController combatController;
     private final BattleViewModel viewModel;
     private final Runnable onVictory;
 
@@ -143,7 +145,7 @@ public class BattleView extends JPanel {
 
     public BattleView(
             GameAssets assets,
-            Combat.Controller combatController,
+            CombatController combatController,
             BattleViewModel viewModel,
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
