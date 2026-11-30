@@ -9,7 +9,7 @@ Project Description
 Domain
 A Java Swing turn-based role-playing game (RPG) battle application. A party of five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
-The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing and revival items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
+The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, and enemy-weakening items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
 
 Team Member	MVP Use Case
@@ -32,8 +32,12 @@ HealingItem
 Restores an eligible target's HP.
 ReviveItem
 Revives an eligible defeated target.
+WeakenItem
+Lowers an enemy's ATK or DEF for the rest of the battle. Uses stack, but a stat never drops below half of its base value.
 ItemTarget
 Interface for entities that can be targeted by an item.
+Stat / TargetSide
+The stats items can change (ATK, DEF) and which side an item is used on (heroes or enemies).
 API Usage
 API / Asset Source: Sparklin Labs — Superpowers Asset Packs (GitHub-hosted files)
 
@@ -52,8 +56,8 @@ The project organizes code into the following packages:
 src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
-├── use_case/            # Combat and item application logic
-├── interface_adapter/   # Combat and item controllers, presenters, view models
+├── use_case/            # Combat, item and run application logic
+├── interface_adapter/   # Combat, item and run controllers, presenters, view models
 ├── data_access/         # Asset loading, caching, item catalog
 └── view/                # Swing interface and battle rendering
 The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). BattleView still advances battle state; that dependency is a candidate for refactoring rather than a claim of full architectural compliance.
@@ -66,7 +70,7 @@ Steps
 1. Clone this repository and open the project in IntelliJ IDEA.
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
-4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
+4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
 5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
 
 Run the Maven build from the project root:
@@ -77,5 +81,4 @@ Notes
 - The game chooses a random battle background unless the background constant is changed.
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
-- A separate Run action is not established as an implemented use case in the inspected code.
 - New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.

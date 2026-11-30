@@ -3,9 +3,12 @@ package view;
 import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
+import entity.Stat;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 
 import javax.swing.*;
@@ -93,6 +96,7 @@ public class BattleView extends JPanel {
     private final CombatController combatController;
     private final BattleViewModel viewModel;
     private final Runnable onVictory;
+    private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
 
@@ -103,6 +107,7 @@ public class BattleView extends JPanel {
     private int pressed = -1;
 
     private static final String ITEMS = "Items";
+    private static final String RUN = "Run";
 
     // Combat actions followed by the Items button.
     private final List<String> buttons;
@@ -150,6 +155,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            RunController runController,
+            RunViewModel runViewModel,
             Runnable onVictory) {
 
         this.assets = assets;
@@ -162,15 +169,25 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onVictory = onVictory;
+        this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
+        this.buttons.add(RUN);
 
         this.hover = new float[buttons.size()];
 
         itemsViewModel.addPropertyChangeListener(
                 e -> itemUsed((int) e.getNewValue())
         );
+
+        runViewModel.addPropertyChangeListener(e -> {
+            if (RunViewModel.RUN_ATTEMPTED.equals(e.getPropertyName())) {
+                runAttempted((boolean) e.getNewValue(), runViewModel.getMessage());
+            } else {
+                viewModel.setMessage(runViewModel.getMessage());
+            }
+        });
 
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(10, 24, 34));
@@ -242,10 +259,18 @@ public class BattleView extends JPanel {
             public void mouseReleased(MouseEvent e) {
                 pressed = -1;
             }
+
+            @Override
+            public void mouseWheelMoved(MouseWheelEvent e) {
+                if (itemMenu.isOpen()) {
+                    itemMenu.scroll(e.getWheelRotation());
+                }
+            }
         };
 
         addMouseListener(input);
         addMouseMotionListener(input);
+        addMouseWheelListener(input);
     }
 
     private boolean canAct() {
@@ -293,7 +318,9 @@ public class BattleView extends JPanel {
                 || (itemMenu.isOpen()
                 && itemMenu.contains(mouse, dialogueBox()))
                 || (itemMenu.hasSelection()
-                && heroAt(mouse) != null));
+                && (itemMenu.targetsEnemies()
+                ? enemyAt(mouse)
+                : heroAt(mouse)) != null));
 
         setCursor(
                 Cursor.getPredefinedCursor(
@@ -357,6 +384,11 @@ public class BattleView extends JPanel {
                 defendingEffectStart = System.currentTimeMillis();
                 finishTurn();
 
+            } else if (actionName.equals(RUN)) {
+
+                target = null;
+                runController.execute();
+
             } else if (actionName.equals(ITEMS)) {
 
                 target = null;
@@ -399,6 +431,16 @@ public class BattleView extends JPanel {
             return;
         }
 
+        if (itemMenu.targetsEnemies()) {
+            Fighter enemy = enemyAt(point);
+
+            if (enemy != null) {
+                itemMenu.useOn(battle.enemies.indexOf(enemy));
+            }
+
+            return;
+        }
+
         Fighter hero = heroAt(point);
 
         if (hero != null) {
@@ -406,8 +448,9 @@ public class BattleView extends JPanel {
         }
     }
 
-    private void itemUsed(int heroIndex) {
-        deaths.remove(battle.players.get(heroIndex));
+    private void itemUsed(int targetIndex) {
+        // A revived hero should be drawn again.
+        deaths.keySet().removeIf(Fighter::alive);
         viewModel.setMessage(itemsViewModel.getMessage());
         finishTurn();
     }
@@ -651,6 +694,20 @@ public class BattleView extends JPanel {
                                 / ATTACK_SPEED
                 )
         );
+    }
+
+    private void runAttempted(boolean escaped, String message) {
+        if (escaped) {
+            target = null;
+            choosing = false;
+            itemMenu.close();
+            viewModel.setMessage(message);
+            return;
+        }
+
+        // A failed attempt uses up the hero's turn.
+        viewModel.setMessage(message);
+        finishTurn();
     }
 
     private void finishTurn() {
@@ -1278,6 +1335,8 @@ public class BattleView extends JPanel {
                         || choosing
                         || fighter
                         == enemyAt(mouse)
+                        || itemMenu.canUseOnEnemy(
+                        battle.enemies.indexOf(fighter))
         )) {
 
             g.setColor(ACCENT);
@@ -1360,9 +1419,49 @@ public class BattleView extends JPanel {
                     bossFighter ? 8 : 5,
                     fighter
             );
+
+            drawDebuffs(g, fighter, point);
         }
 
         g.dispose();
+    }
+
+    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened.
+    private void drawDebuffs(
+            Graphics2D g,
+            Fighter fighter,
+            Point point) {
+
+        StringBuilder label = new StringBuilder();
+
+        for (Stat stat : Stat.values()) {
+            if (fighter.isWeakened(stat)) {
+                if (label.length() > 0) {
+                    label.append(' ');
+                }
+
+                label.append(stat.label()).append('\u2193');
+            }
+        }
+
+        if (label.length() == 0) {
+            return;
+        }
+
+        int width =
+                g.getFontMetrics(
+                                new Font("Dialog", Font.BOLD, 11)
+                        )
+                        .stringWidth(label.toString());
+
+        text(
+                g,
+                label.toString(),
+                point.x - width / 2,
+                point.y + 52,
+                11,
+                new Color(196, 140, 255)
+        );
     }
 
     //TURN TRACKER
@@ -1484,7 +1583,7 @@ public class BattleView extends JPanel {
                 (!battle.ended
                         && fighter
                         == battle.current())
-                        || itemMenu.canUseOn(index)
+                        || itemMenu.canUseOnHero(index)
 
                         ? ACCENT
                         : new Color(
