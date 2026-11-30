@@ -21,6 +21,7 @@ public class ItemCatalog {
 
     private final Inventory inventory = new Inventory();
     private final Map<String, String> iconPaths = new LinkedHashMap<>();
+    private final Map<String, Item> items = new LinkedHashMap<>();
 
     public ItemCatalog() {
         // To add an item, register it here.
@@ -39,6 +40,16 @@ public class ItemCatalog {
     private void register(Item item, int quantity, String iconPath) {
         inventory.add(item, quantity);
         iconPaths.put(item.getName(), iconPath);
+        items.put(item.getName(), item);
+    }
+
+    /** The registered item with this name. */
+    public Item item(String name) {
+        Item item = items.get(name);
+        if (item == null) {
+            throw new IllegalArgumentException("No item named " + name);
+        }
+        return item;
     }
 
     public Inventory getInventory() {

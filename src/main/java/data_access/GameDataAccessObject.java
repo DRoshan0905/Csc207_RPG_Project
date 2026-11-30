@@ -171,6 +171,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         ItemCatalog catalog = new ItemCatalog();
 
         game.inventory = catalog.getInventory();
+        game.dropTables = new DropTableCatalog(catalog);
 
         catalog.getIconPaths().forEach((name, path) -> {
             // A missing icon should not prevent playing.

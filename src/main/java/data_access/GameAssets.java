@@ -21,6 +21,9 @@ public class GameAssets {
 
     public Inventory inventory;
 
+    /** What each enemy can drop when defeated. */
+    public DropTableCatalog dropTables;
+
     // Icons by item name.
     public final Map<String, BufferedImage> icons = new HashMap<>();
 
