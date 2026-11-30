@@ -93,7 +93,8 @@ public class BattleView extends JPanel {
 
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
-    private final Runnable onVictory;
+    private final Runnable onBattleEnded;
+    private boolean endReported;
     private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
@@ -155,7 +156,7 @@ public class BattleView extends JPanel {
             ItemsViewModel itemsViewModel,
             RunController runController,
             RunViewModel runViewModel,
-            Runnable onVictory) {
+            Runnable onBattleEnded) {
 
         this.assets = assets;
         this.battle = assets.battle;
@@ -166,7 +167,7 @@ public class BattleView extends JPanel {
         this.animationProvider = new AssetAnimationProvider(assets);
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
-        this.onVictory = onVictory;
+        this.onBattleEnded = onBattleEnded;
         this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
@@ -700,6 +701,8 @@ public class BattleView extends JPanel {
             choosing = false;
             itemMenu.close();
             viewModel.setMessage(message);
+            battle.next(); // counts the escaping turn
+            reportBattleEnded();
             return;
         }
 
@@ -724,8 +727,15 @@ public class BattleView extends JPanel {
 
         readyAt =
                 System.currentTimeMillis();
-        if (battle.isVictory()) {
-            onVictory.run();
+        // Victory or defeat: report it once so the results screen can open.
+        reportBattleEnded();
+    }
+
+    // Victory, defeat or escape: report it once so the results screen can open.
+    private void reportBattleEnded() {
+        if (battle.ended && !endReported) {
+            endReported = true;
+            onBattleEnded.run();
         }
     }
 

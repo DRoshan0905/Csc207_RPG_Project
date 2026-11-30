@@ -71,7 +71,7 @@ Steps
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
 4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
-5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
+5. When a battle ends, a results screen shows victory, defeat or escape, with turns taken, items used, heroes standing and enemies defeated. After a victory, click **Next Wave** to continue; your party and remaining items carry forward. **Play Again** starts a new run from wave 1, and **Quit** closes the game.
 
 Run the Maven build from the project root:
 mvn clean test
