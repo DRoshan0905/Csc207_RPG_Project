@@ -54,7 +54,7 @@ src/main/java/
 ├── entity/              # Battle, Fighter, Inventory, Item entities
 ├── use_case/            # Combat and item application logic
 ├── interface_adapter/   # Item controllers, presenters, view models
-├── data_access/         # Asset loading, caching, item catalog
+├── data_access/         # Asset loading, caching, item catalog, drop tables
 └── view/                # Swing interface and battle rendering
 The application is being refined toward Clean Architecture and SOLID principles. The existing Combat.Presenter still directly references BattleViewModel, and BattleView still advances battle state; these dependencies are candidates for refactoring rather than claims of full architectural compliance.
 How to Run
@@ -68,6 +68,7 @@ Steps
 3. Run src/main/java/app/Main.java (the app.Main class).
 4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
 5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
+6. Defeated enemies may drop an item (for example "Slime dropped a Potion!"), which goes straight into the party's inventory and carries over between waves. Each enemy type has its own drop table in `DropTableCatalog`, and bosses always drop a Super Potion or Revive.
 
 Run the Maven build from the project root:
 mvn clean test

@@ -3,6 +3,8 @@ package view;
 import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import use_case.Combat;
 
@@ -91,6 +93,8 @@ public class BattleView extends JPanel {
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
     private final Runnable onVictory;
+    private final EnemyDropsController dropsController;
+    private final EnemyDropsViewModel dropsViewModel;
 
     private final Map<String, Combat.Action> actions;
 
@@ -148,6 +152,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            EnemyDropsController dropsController,
+            EnemyDropsViewModel dropsViewModel,
             Runnable onVictory) {
 
         this.assets = assets;
@@ -160,6 +166,8 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onVictory = onVictory;
+        this.dropsController = dropsController;
+        this.dropsViewModel = dropsViewModel;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -653,6 +661,10 @@ public class BattleView extends JPanel {
 
     private void finishTurn() {
 
+        // Defeated enemies may drop items before the next turn starts.
+        dropsController.collectDrops();
+        String drops = dropsViewModel.getMessage();
+
         battle.next();
 
         target = null;
@@ -661,6 +673,7 @@ public class BattleView extends JPanel {
 
         viewModel.setMessage(
                 viewModel.getMessage()
+                        + (drops.isEmpty() ? "" : "\n" + drops)
                         + "\n"
                         + battle.prompt()
         );

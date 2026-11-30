@@ -2,11 +2,16 @@ package app;
 
 import data_access.GameAssets;
 import data_access.GameDataAccessInterface;
+import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
 import entity.Battle;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsPresenter;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
+import use_case.enemy_drops.EnemyDropsInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
@@ -21,6 +26,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ExecutionException;
 
 public class Main {
@@ -76,6 +82,12 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
+        EnemyDropsViewModel dropsViewModel = new EnemyDropsViewModel();
+        Random random = new Random();
+        EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
+                new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables),
+                new EnemyDropsPresenter(dropsViewModel), random::nextDouble));
+
         JButton nextWave = new JButton("Next Wave");
         nextWave.setEnabled(false);
         nextWave.addActionListener(event -> {
@@ -85,6 +97,7 @@ public class Main {
         });
 
         BattleView view = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                dropsController, dropsViewModel,
                 () -> nextWave.setEnabled(true));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view, BorderLayout.CENTER);
