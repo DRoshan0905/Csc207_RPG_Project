@@ -17,6 +17,8 @@ public class Battle {
     private final Random buffRandom;
 
     private int turnIndex;
+    private int turnsTaken;
+    private boolean lastTurnCounted;
 
     public boolean ended;
 
@@ -154,14 +156,31 @@ public class Battle {
         return fighter.name + " is defending!";
     }
 
+    /** How many turns have been completed in this battle, by heroes and enemies. */
+    public int getTurnsTaken() {
+        return turnsTaken;
+    }
+
     public void next() {
-        if (ended || turnOrder.isEmpty()) {
+        if (turnOrder.isEmpty()) {
             return;
         }
+
+        if (ended) {
+            // The turn that ended the battle still counts, but only once.
+            if (!lastTurnCounted) {
+                turnsTaken++;
+                lastTurnCounted = true;
+            }
+            return;
+        }
+
+        turnsTaken++;
 
         updateBattleState();
 
         if (ended) {
+            lastTurnCounted = true;
             return;
         }
 

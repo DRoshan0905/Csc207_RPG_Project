@@ -90,7 +90,8 @@ public class BattleView extends JPanel {
 
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
-    private final Runnable onVictory;
+    private final Runnable onBattleEnded;
+    private boolean endReported;
 
     private final Map<String, Combat.Action> actions;
 
@@ -148,7 +149,7 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
-            Runnable onVictory) {
+            Runnable onBattleEnded) {
 
         this.assets = assets;
         this.battle = assets.battle;
@@ -159,7 +160,7 @@ public class BattleView extends JPanel {
         this.animationProvider = new AssetAnimationProvider(assets);
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
-        this.onVictory = onVictory;
+        this.onBattleEnded = onBattleEnded;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -667,8 +668,10 @@ public class BattleView extends JPanel {
 
         readyAt =
                 System.currentTimeMillis();
-        if (battle.isVictory()) {
-            onVictory.run();
+        // Victory or defeat: report it once so the results screen can open.
+        if (battle.ended && !endReported) {
+            endReported = true;
+            onBattleEnded.run();
         }
     }
 
