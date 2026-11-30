@@ -14,10 +14,19 @@ public class BattleResultsPresenter implements BattleResultsOutputBoundary {
 
     @Override
     public void prepareSuccessView(BattleResultsOutputData data) {
-        String title = data.isVictory() ? "VICTORY!" : "DEFEAT";
-        String subtitle = data.isVictory()
-                ? "Wave " + data.getWave() + " cleared"
-                : "Your party fell on wave " + data.getWave();
+        String title;
+        String subtitle;
+
+        if (data.isVictory()) {
+            title = "VICTORY!";
+            subtitle = "Wave " + data.getWave() + " cleared";
+        } else if (data.isEscaped()) {
+            title = "ESCAPED";
+            subtitle = "You got away on wave " + data.getWave();
+        } else {
+            title = "DEFEAT";
+            subtitle = "Your party fell on wave " + data.getWave();
+        }
 
         viewModel.setResults(title, subtitle, List.of(
                 "Turns taken: " + data.getTurnsTaken(),

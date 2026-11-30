@@ -41,6 +41,16 @@ class BattleResultsPresenterTest {
     }
 
     @Test
+    void formatsEscape() {
+        new BattleResultsPresenter(viewModel).prepareSuccessView(
+                new BattleResultsOutputData(false, true, 3, 9, 0, 5, 5, 1, 3));
+
+        assertEquals("ESCAPED", viewModel.getTitle());
+        assertEquals("You got away on wave 3", viewModel.getSubtitle());
+        assertFalse(viewModel.isVictory());
+    }
+
+    @Test
     void failKeepsErrorWithoutFiringResults() {
         int[] events = {0};
         viewModel.addPropertyChangeListener(e -> events[0]++);

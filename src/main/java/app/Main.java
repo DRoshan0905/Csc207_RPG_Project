@@ -8,10 +8,14 @@ import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunPresenter;
+import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
 import use_case.battle_results.BattleResultsInteractor;
 import view.BattleResultsView;
+import use_case.run.RunInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
@@ -28,6 +32,7 @@ import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ExecutionException;
 
 public class Main {
@@ -85,6 +90,11 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
+        RunViewModel runViewModel = new RunViewModel();
+        Random random = new Random();
+        RunController runController = new RunController(
+                new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
+
         BattleResultsViewModel resultsViewModel = new BattleResultsViewModel();
         // Created now so it counts only the items used during this battle.
         BattleResultsController resultsController = new BattleResultsController(
@@ -93,6 +103,7 @@ public class Main {
 
         BattleView[] view = new BattleView[1];
         view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                runController, runViewModel,
                 () -> showResults(window, dataAccess, assets, view[0],
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());

@@ -2,6 +2,7 @@ package use_case.battle_results;
 
 public class BattleResultsOutputData {
     private final boolean victory;
+    private final boolean escaped;
     private final int wave;
     private final int turnsTaken;
     private final int itemsUsed;
@@ -13,7 +14,15 @@ public class BattleResultsOutputData {
     public BattleResultsOutputData(boolean victory, int wave, int turnsTaken,
                                    int itemsUsed, int heroesStanding, int heroCount,
                                    int enemiesDefeated, int enemyCount) {
+        this(victory, false, wave, turnsTaken, itemsUsed, heroesStanding, heroCount,
+                enemiesDefeated, enemyCount);
+    }
+
+    public BattleResultsOutputData(boolean victory, boolean escaped, int wave, int turnsTaken,
+                                   int itemsUsed, int heroesStanding, int heroCount,
+                                   int enemiesDefeated, int enemyCount) {
         this.victory = victory;
+        this.escaped = escaped;
         this.wave = wave;
         this.turnsTaken = turnsTaken;
         this.itemsUsed = itemsUsed;
@@ -25,6 +34,11 @@ public class BattleResultsOutputData {
 
     public boolean isVictory() {
         return victory;
+    }
+
+    /** True if the party ran away; neither a victory nor a defeat. */
+    public boolean isEscaped() {
+        return escaped;
     }
 
     public int getWave() {

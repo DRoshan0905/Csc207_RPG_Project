@@ -110,7 +110,8 @@ public class BattleResultsView extends JPanel {
         g.setColor(BORDER);
         g.drawRoundRect(x, y, w, h, 18, 18);
 
-        Color accent = viewModel.isVictory() ? WIN : LOSE;
+        Color accent = viewModel.isVictory() ? WIN
+                : viewModel.getTitle().equals("ESCAPED") ? BORDER : LOSE;
         g.setPaint(new GradientPaint(x, y, accent, x + w, y, accent.darker()));
         g.fillRoundRect(x + 30, y + 92, w - 60, 3, 3, 3);
 

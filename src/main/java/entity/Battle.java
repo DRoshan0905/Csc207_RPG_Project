@@ -22,6 +22,8 @@ public class Battle {
 
     public boolean ended;
 
+    private boolean escaped;
+
     public Battle(List<Fighter> players, List<Fighter> enemies) {
         this(players, enemies, 1);
     }
@@ -63,6 +65,17 @@ public class Battle {
 
     public int getWave() {
         return wave;
+    }
+
+    /** True once the party has run away. Ends the battle without a winner. */
+    public boolean isEscaped() {
+        return escaped;
+    }
+
+    /** The party runs away; the battle ends and nobody wins. */
+    public void escape() {
+        escaped = true;
+        ended = true;
     }
 
     public boolean isVictory() {
@@ -236,10 +249,14 @@ public class Battle {
         boolean enemiesAlive =
                 enemies.stream().anyMatch(Fighter::alive);
 
-        ended = !playersAlive || !enemiesAlive;
+        ended = escaped || !playersAlive || !enemiesAlive;
     }
 
     public String prompt() {
+        if (escaped) {
+            return "The party escaped!";
+        }
+
         if (players.stream().noneMatch(Fighter::alive)) {
             return "Your party was defeated.";
         }

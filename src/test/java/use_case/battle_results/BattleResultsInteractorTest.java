@@ -96,6 +96,18 @@ class BattleResultsInteractorTest {
         assertEquals(2, presenter.output.getItemsUsed());
     }
 
+    @Test
+    void summarisesEscape() {
+        BattleResultsInteractor interactor = new BattleResultsInteractor(battle, inventory, presenter);
+        battle.escape();
+
+        interactor.execute();
+
+        assertFalse(presenter.output.isVictory());
+        assertTrue(presenter.output.isEscaped());
+        assertEquals(2, presenter.output.getHeroesStanding());
+    }
+
     private static final class Recorder implements BattleResultsOutputBoundary {
         BattleResultsOutputData output;
         String error;

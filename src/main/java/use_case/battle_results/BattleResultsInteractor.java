@@ -34,6 +34,7 @@ public class BattleResultsInteractor implements BattleResultsInputBoundary {
 
         presenter.prepareSuccessView(new BattleResultsOutputData(
                 battle.isVictory(),
+                battle.isEscaped(),
                 battle.getWave(),
                 battle.getTurnsTaken(),
                 inventory.getUsedCount() - itemsUsedAtStart,
