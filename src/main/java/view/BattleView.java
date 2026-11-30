@@ -5,6 +5,8 @@ import entity.Battle;
 import entity.Fighter;
 import entity.Stat;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 
 import javax.swing.*;
@@ -94,6 +96,7 @@ public class BattleView extends JPanel {
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
     private final Runnable onVictory;
+    private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
 
@@ -104,6 +107,7 @@ public class BattleView extends JPanel {
     private int pressed = -1;
 
     private static final String ITEMS = "Items";
+    private static final String RUN = "Run";
 
     // Combat actions followed by the Items button.
     private final List<String> buttons;
@@ -151,6 +155,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            RunController runController,
+            RunViewModel runViewModel,
             Runnable onVictory) {
 
         this.assets = assets;
@@ -163,15 +169,25 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onVictory = onVictory;
+        this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
+        this.buttons.add(RUN);
 
         this.hover = new float[buttons.size()];
 
         itemsViewModel.addPropertyChangeListener(
                 e -> itemUsed((int) e.getNewValue())
         );
+
+        runViewModel.addPropertyChangeListener(e -> {
+            if (RunViewModel.RUN_ATTEMPTED.equals(e.getPropertyName())) {
+                runAttempted((boolean) e.getNewValue(), runViewModel.getMessage());
+            } else {
+                viewModel.setMessage(runViewModel.getMessage());
+            }
+        });
 
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(10, 24, 34));
@@ -367,6 +383,11 @@ public class BattleView extends JPanel {
                 defendingEffectTarget = battle.current();
                 defendingEffectStart = System.currentTimeMillis();
                 finishTurn();
+
+            } else if (actionName.equals(RUN)) {
+
+                target = null;
+                runController.execute();
 
             } else if (actionName.equals(ITEMS)) {
 
@@ -673,6 +694,20 @@ public class BattleView extends JPanel {
                                 / ATTACK_SPEED
                 )
         );
+    }
+
+    private void runAttempted(boolean escaped, String message) {
+        if (escaped) {
+            target = null;
+            choosing = false;
+            itemMenu.close();
+            viewModel.setMessage(message);
+            return;
+        }
+
+        // A failed attempt uses up the hero's turn.
+        viewModel.setMessage(message);
+        finishTurn();
     }
 
     private void finishTurn() {
