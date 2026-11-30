@@ -73,6 +73,18 @@ class WeakenItemTest {
     }
 
     @Test
+    void weakensFromTheWaveScaledStat() {
+        monster.advanceWave(); // ATK 40 -> 41
+        monster.advanceWave(); // ATK 41 -> 42
+
+        String effect = hexOrb.use(monster); // 25% of 42 = 10
+
+        assertEquals(42, monster.getBaseStat(Stat.ATTACK));
+        assertEquals(32, monster.getAttack());
+        assertEquals("ATK 42 → 32", effect);
+    }
+
+    @Test
     void cannotBeUsedOnDefeatedMonster() {
         monster.takeDamage(monster.maxHp);
 

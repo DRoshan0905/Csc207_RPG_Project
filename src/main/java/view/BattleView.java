@@ -18,7 +18,7 @@ import java.util.Map;
 
 public class BattleView extends JPanel {
 
-    // ---------- SIZE AND TIMING ----------
+    //SIZE AND TIMING
 
     private static final int WIDTH = 1080;
     private static final int HEIGHT = 640;
@@ -34,13 +34,13 @@ public class BattleView extends JPanel {
     // Damage occurs 35% through the attack.
     private static final double HIT_POINT = .35;
 
-    // ---------- BACKGROUND ----------
+    //BACKGROUND
 
     private static final double BACKGROUND_ZOOM = 1.0;
     private static final int BACKGROUND_X = 0;
     private static final int BACKGROUND_Y = -100;
 
-    // ---------- CHARACTER POSITIONS ----------
+    //CHARACTER POSITIONS
 
     private static final double[][] HERO_POSITIONS = {
             {.57, .64},
@@ -64,7 +64,7 @@ public class BattleView extends JPanel {
             .75, .75, .75
     };
 
-    // ---------- COLOURS ----------
+    //COLOURS
 
     private static final Color TEXT =
             new Color(239, 248, 255);
@@ -78,14 +78,20 @@ public class BattleView extends JPanel {
     private static final Color HP =
             new Color(69, 229, 154);
 
+    private static final Color BOSS_ACCENT = new Color(255, 194, 94);
+    private static final Color BOSS_HP = new Color(255, 114, 100);
+
     private static final Color PANEL =
             new Color(13, 36, 51, 185);
 
     private final GameAssets assets;
+    private final AnimationProvider animationProvider;
     private final Battle battle;
+    private final Fighter boss;
 
     private final Combat.Controller combatController;
     private final BattleViewModel viewModel;
+    private final Runnable onVictory;
 
     private final Map<String, Combat.Action> actions;
 
@@ -124,6 +130,8 @@ public class BattleView extends JPanel {
     private int phase;
 
     private long phaseStart;
+    private Fighter defendingEffectTarget;
+    private long defendingEffectStart;
     private long readyAt;
     private long hitAt;
 
@@ -132,7 +140,7 @@ public class BattleView extends JPanel {
 
     private final Timer timer;
 
-    // ---------- CONSTRUCTOR ----------
+    //CONSTRUCTOR
 
     public BattleView(
             GameAssets assets,
@@ -140,15 +148,19 @@ public class BattleView extends JPanel {
             BattleViewModel viewModel,
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
-            ItemsViewModel itemsViewModel) {
+            ItemsViewModel itemsViewModel,
+            Runnable onVictory) {
 
         this.assets = assets;
         this.battle = assets.battle;
+        this.boss = battle.enemies.stream().filter(Fighter::isBoss).findFirst().orElse(null);
         this.combatController = combatController;
         this.viewModel = viewModel;
         this.actions = actions;
+        this.animationProvider = new AssetAnimationProvider(assets);
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
+        this.onVictory = onVictory;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -172,10 +184,9 @@ public class BattleView extends JPanel {
             cacheBody(fighter);
         }
 
-        viewModel.setMessage(
-                "An enemy group approaches!\n"
-                        + battle.prompt()
-        );
+        String entrance = boss == null ? "An enemy group approaches!"
+                : boss.name + " blocks your path!";
+        viewModel.setMessage(entrance + "\n" + battle.prompt());
 
         readyAt = System.currentTimeMillis();
 
@@ -188,7 +199,7 @@ public class BattleView extends JPanel {
         timer.start();
     }
 
-    // ---------- INPUT ----------
+    //INPUT
 
     private void setupInput() {
 
@@ -351,6 +362,8 @@ public class BattleView extends JPanel {
                         null
                 );
 
+                defendingEffectTarget = battle.current();
+                defendingEffectStart = System.currentTimeMillis();
                 finishTurn();
 
             } else if (actionName.equals(ITEMS)) {
@@ -510,7 +523,7 @@ public class BattleView extends JPanel {
         return best;
     }
 
-    // ---------- COMBAT ANIMATION ----------
+    //COMBAT ANIMATION
 
     private void startAttack(
             Fighter chosen,
@@ -541,7 +554,7 @@ public class BattleView extends JPanel {
 
     private void update() {
 
-        if (battle.ended) {
+        if (battle.ended && phase == 0) {
             return;
         }
 
@@ -676,9 +689,12 @@ public class BattleView extends JPanel {
 
         readyAt =
                 System.currentTimeMillis();
+        if (battle.isVictory()) {
+            onVictory.run();
+        }
     }
 
-    // ---------- POSITIONING ----------
+    //POSITIONING
 
     private int sideIndex(Fighter fighter) {
 
@@ -709,10 +725,14 @@ public class BattleView extends JPanel {
                 fighter.player
                         ? HERO_HEIGHT
                         : ENEMY_HEIGHT
-        ) * multiplier;
+        ) * multiplier * (fighter.isBoss() ? 1.5 : 1.0);
     }
 
     private Point home(Fighter fighter) {
+
+        if (fighter.isBoss()) {
+            return new Point((int) (getWidth() * .24), (int) (getHeight() * .64));
+        }
 
         double[][] positions =
                 fighter.player
@@ -801,7 +821,7 @@ public class BattleView extends JPanel {
         );
     }
 
-    // ---------- UI BOXES ----------
+    //UI BOXES
 
     private Rectangle actionBox(int index) {
 
@@ -842,7 +862,7 @@ public class BattleView extends JPanel {
         );
     }
 
-    // ---------- MAIN DRAW ----------
+    //MAIN
 
     @Override
     protected void paintComponent(
@@ -916,6 +936,8 @@ public class BattleView extends JPanel {
             drawFighter(g, fighter);
         }
 
+        drawDefendEffect(g);
+
         if (popup != null) {
             popup.draw(g, targetBox(popupTarget));
         }
@@ -929,23 +951,17 @@ public class BattleView extends JPanel {
             drawCard(g, i);
         }
 
-        text(
-                g,
-                "ENCOUNTER",
-                24,
-                27,
-                17,
-                TEXT
-        );
+        if (boss == null) {
+            text(g, "WAVE " + battle.getWave(), 24, 27, 17, TEXT);
+        } else {
+            panel(g, new Rectangle(20, 8, 210, 29), BOSS_ACCENT);
+            text(g, "BOSS WAVE " + battle.getWave(), 30, 28, 17, BOSS_ACCENT);
+        }
 
         drawActions(g);
 
-        if (phase == 2
-                && victim != null
-                && actions.get(activeAction).animationType()
-                == Combat.AnimationType.SKILL) {
-
-            drawSkillEffect(g);
+        if (phase == 2 && actor != null && victim != null) {
+            drawCombatEffect(g);
         }
 
         drawTracker(g);
@@ -968,7 +984,7 @@ public class BattleView extends JPanel {
         g.dispose();
     }
 
-    // ---------- ACTION BUTTONS ----------
+    //ACTION BUTTONS
 
     private void drawActions(
             Graphics2D g) {
@@ -1094,6 +1110,8 @@ public class BattleView extends JPanel {
                     3
             );
 
+            drawActionIcon(g, actionNames.get(i), rectangle);
+
             text(
                     g,
                     itemsOpen
@@ -1103,7 +1121,7 @@ public class BattleView extends JPanel {
                             : actionNames.get(i),
 
                     rectangle.x
-                            + 16
+                            + 39
                             + (int)
                             (glow * 4),
 
@@ -1121,33 +1139,55 @@ public class BattleView extends JPanel {
         }
     }
 
-    private void drawSkillEffect(Graphics2D g) {
-        GameAssets.Art art = assets.art.get(actor);
+    private GameAssets.Clip actionEffect(String actionName, Fighter fighter) {
+        Combat.Action action = actions.get(actionName);
+        return action == null ? null : animationProvider.effect(action.animationType(), fighter);
+    }
 
-        if (art == null || art.skillEffect == null) {
+    private void drawCombatEffect(Graphics2D g) {
+        GameAssets.Clip clip = actionEffect(activeAction, actor);
+        if (clip == null || victim == null) {
             return;
         }
-
-        GameAssets.Clip effect = art.skillEffect;
-
-        if (effect == null || victim == null) {
-            return;
-        }
-
         Point point = position(victim);
-        long time = System.currentTimeMillis() - phaseStart;
+        clip.draw(g, point.x, point.y - 15, 1.5, false,
+                System.currentTimeMillis() - phaseStart, false);
+    }
 
-        double scale = 1.5;
+    private void drawDefendEffect(Graphics2D g) {
+        if (defendingEffectTarget == null || assets.defendEffect == null) {
+            return;
+        }
+        long elapsed = System.currentTimeMillis() - defendingEffectStart;
+        if (elapsed >= assets.defendEffect.duration) {
+            defendingEffectTarget = null;
+            return;
+        }
+        Point point = position(defendingEffectTarget);
+        assets.defendEffect.draw(g, point.x, point.y - 15, 1.2,
+                false, elapsed, false);
+    }
 
-        effect.draw(
-                g,
-                point.x,
-                point.y,
-                scale,
-                false,
-                time,
-                false
-        );
+    private void drawActionIcon(Graphics2D g, String actionName, Rectangle button) {
+        GameAssets.Clip clip = actionEffect(actionName, battle.current());
+        if (clip == null || clip.frames.length == 0) {
+            return;
+        }
+        BufferedImage frame = clip.frames[0];
+        Rectangle bounds = GameAssets.bounds(frame);
+        if (bounds.width <= 1 || bounds.height <= 1) {
+            return;
+        }
+        int iconSize = 25;
+        double scale = Math.min(iconSize / (double) bounds.width,
+                iconSize / (double) bounds.height);
+        int width = Math.max(1, (int) (bounds.width * scale));
+        int height = Math.max(1, (int) (bounds.height * scale));
+        int x = button.x + 8 + (iconSize - width) / 2;
+        int y = button.y + (button.height - height) / 2;
+        g.drawImage(frame, x, y, x + width, y + height,
+                bounds.x, bounds.y, bounds.x + bounds.width,
+                bounds.y + bounds.height, null);
     }
 
     private void drawFighter(
@@ -1304,6 +1344,11 @@ public class BattleView extends JPanel {
                 loop
         );
 
+        boolean bossFighter = fighter.isBoss();
+        if (bossFighter) {
+            panel(g, new Rectangle(point.x - 88, point.y + 9, 176, 38), BOSS_ACCENT);
+        }
+
         int nameWidth =
                 g.getFontMetrics(
                                 new Font(
@@ -1323,17 +1368,18 @@ public class BattleView extends JPanel {
                         - nameWidth / 2,
                 point.y + 26,
                 14,
-                TEXT
+                bossFighter ? BOSS_ACCENT : TEXT
         );
 
         if (!fighter.player) {
+            int barWidth = bossFighter ? 156 : 72;
 
             hpBar(
                     g,
-                    point.x - 36,
+                    point.x - barWidth / 2,
                     point.y + 33,
-                    72,
-                    5,
+                    barWidth,
+                    bossFighter ? 8 : 5,
                     fighter
             );
 
@@ -1381,7 +1427,7 @@ public class BattleView extends JPanel {
         );
     }
 
-    // ---------- TURN TRACKER ----------
+    //TURN TRACKER
 
     private void drawTracker(
             Graphics2D g) {
@@ -1481,7 +1527,7 @@ public class BattleView extends JPanel {
         }
     }
 
-    // ---------- PLAYER CARDS ----------
+    //PLAYER CARDS
 
     private void drawCard(
             Graphics2D g,
@@ -1571,7 +1617,7 @@ public class BattleView extends JPanel {
                 g,
                 fighter.hp
                         + " / "
-                        + fighter.maxHp
+                        + fighter.getMaxHp()
                         + " HP",
 
                 rectangle.x + 9,
@@ -1605,8 +1651,6 @@ public class BattleView extends JPanel {
         );
     }
 
-    // ---------- DRAWING HELPERS ----------
-
     private void hpBar(
             Graphics2D g,
             int x,
@@ -1630,7 +1674,7 @@ public class BattleView extends JPanel {
                 height
         );
 
-        g.setColor(HP);
+        g.setColor(fighter.isBoss() ? BOSS_HP : HP);
 
         g.fillRect(
                 x,
@@ -1640,7 +1684,7 @@ public class BattleView extends JPanel {
                         width
                                 * fighter.hp
                                 / (double)
-                                fighter.maxHp
+                                fighter.getMaxHp()
                 ),
 
                 height
