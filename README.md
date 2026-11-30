@@ -58,7 +58,7 @@ The project organizes code into the following packages:
 src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
-├── use_case/            # Combat and item application logic
+├── use_case/            # Combat, item and run application logic
 ├── interface_adapter/   # Item controllers, presenters, view models
 ├── data_access/         # Asset loading, caching, item catalog
 └── view/                # Swing interface and battle rendering
@@ -72,7 +72,7 @@ Steps
 1. Clone this repository and open the project in IntelliJ IDEA.
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
-4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
+4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
 5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
 
 Run the Maven build from the project root:
@@ -83,5 +83,4 @@ Notes
 - The game chooses a random battle background unless the background constant is changed.
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
-- A separate Run action is not established as an implemented use case in the inspected code.
 - New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.
