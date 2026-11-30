@@ -10,8 +10,21 @@ public class Inventory {
     private final Map<Item, Integer> counts = new LinkedHashMap<>();
     private int usedCount;
 
+    /**
+     * Adds items. An item with the same name as one already held stacks with it,
+     * so drops and items from a new wave join the party's existing stacks.
+     */
     public void add(Item item, int quantity) {
-        counts.merge(item, quantity, Integer::sum);
+        Item key = item;
+
+        for (Item held : counts.keySet()) {
+            if (held.getName().equals(item.getName())) {
+                key = held;
+                break;
+            }
+        }
+
+        counts.merge(key, quantity, Integer::sum);
     }
 
     public int count(Item item) {

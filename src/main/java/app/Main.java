@@ -2,11 +2,15 @@ package app;
 
 import data_access.GameAssets;
 import data_access.GameDataAccessInterface;
+import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
 import entity.Battle;
 import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsPresenter;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
@@ -14,6 +18,7 @@ import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
 import use_case.battle_results.BattleResultsInteractor;
+import use_case.enemy_drops.EnemyDropsInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import view.BattleView;
@@ -90,8 +95,12 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
-        RunViewModel runViewModel = new RunViewModel();
+        EnemyDropsViewModel dropsViewModel = new EnemyDropsViewModel();
         Random random = new Random();
+        EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
+                new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables),
+                new EnemyDropsPresenter(dropsViewModel), random::nextDouble));
+        RunViewModel runViewModel = new RunViewModel();
         RunController runController = new RunController(
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
 
@@ -103,6 +112,7 @@ public class Main {
 
         BattleView[] view = new BattleView[1];
         view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                dropsController, dropsViewModel,
                 runController, runViewModel,
                 () -> showResults(window, dataAccess, assets, view[0],
                         resultsController, resultsViewModel));

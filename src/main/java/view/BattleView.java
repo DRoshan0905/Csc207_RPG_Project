@@ -4,6 +4,8 @@ import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
 import entity.Stat;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunViewModel;
@@ -95,6 +97,8 @@ public class BattleView extends JPanel {
     private final BattleViewModel viewModel;
     private final Runnable onBattleEnded;
     private boolean endReported;
+    private final EnemyDropsController dropsController;
+    private final EnemyDropsViewModel dropsViewModel;
     private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
@@ -154,6 +158,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            EnemyDropsController dropsController,
+            EnemyDropsViewModel dropsViewModel,
             RunController runController,
             RunViewModel runViewModel,
             Runnable onBattleEnded) {
@@ -168,6 +174,8 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onBattleEnded = onBattleEnded;
+        this.dropsController = dropsController;
+        this.dropsViewModel = dropsViewModel;
         this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
@@ -713,6 +721,10 @@ public class BattleView extends JPanel {
 
     private void finishTurn() {
 
+        // Defeated enemies may drop items before the next turn starts.
+        dropsController.collectDrops();
+        String drops = dropsViewModel.getMessage();
+
         battle.next();
 
         target = null;
@@ -721,6 +733,7 @@ public class BattleView extends JPanel {
 
         viewModel.setMessage(
                 viewModel.getMessage()
+                        + (drops.isEmpty() ? "" : "\n" + drops)
                         + "\n"
                         + battle.prompt()
         );
