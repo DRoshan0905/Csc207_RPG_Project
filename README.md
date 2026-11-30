@@ -9,7 +9,7 @@ Project Description
 Domain
 A Java Swing turn-based role-playing game (RPG) battle application. A party of five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
-The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, and enemy-weakening items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
+The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
 
 Team Member	MVP Use Case
@@ -32,8 +32,12 @@ HealingItem
 Restores an eligible target's HP.
 ReviveItem
 Revives an eligible defeated target.
+BuffItem
+Raises a hero's ATK or DEF for the rest of the battle (Power Tonic ATK +25%, Iron Skin DEF +30%). Uses stack, up to +50% of the base value; buffed stats show in green with ↑ on the hero's card.
 WeakenItem
 Lowers an enemy's ATK or DEF for the rest of the battle. Uses stack, but a stat never drops below half of its base value.
+StatusEffect / PoisonEffect / StatusEffectItem
+Effects that last several turns. Poison Vial poisons an enemy for 3 turns, dealing 8% of its max HP at the start of each of its turns; active effects and turns left show under the enemy (e.g. "Poison 2"). New effects implement StatusEffect without changing Battle.
 ItemTarget
 Interface for entities that can be targeted by an item.
 Stat / TargetSide
@@ -57,7 +61,7 @@ src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
 ├── use_case/            # Combat, item and run application logic
-├── interface_adapter/   # Combat, item, run, results and drop controllers, presenters, view models
+├── interface_adapter/   # Combat, item, run, results, drop and status-effect controllers, presenters, view models
 ├── data_access/         # Asset loading, caching, item catalog, drop tables
 └── view/                # Swing interface and battle rendering
 The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). BattleView still advances battle state; that dependency is a candidate for refactoring rather than a claim of full architectural compliance.

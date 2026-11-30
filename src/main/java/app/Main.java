@@ -18,12 +18,16 @@ import interface_adapter.combat.CombatPresenter;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
 import interface_adapter.run.RunViewModel;
+import interface_adapter.status_effects.StatusEffectsController;
+import interface_adapter.status_effects.StatusEffectsPresenter;
+import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
 import use_case.battle_results.BattleResultsInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
+import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
 import view.ItemMenuView;
 
@@ -97,6 +101,9 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
+        StatusEffectsViewModel effectsViewModel = new StatusEffectsViewModel();
+        StatusEffectsController effectsController = new StatusEffectsController(
+                new StatusEffectsInteractor(battle, new StatusEffectsPresenter(effectsViewModel)));
         EnemyDropsViewModel dropsViewModel = new EnemyDropsViewModel();
         Random random = new Random();
         EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
@@ -114,6 +121,7 @@ public class Main {
 
         BattleView[] view = new BattleView[1];
         view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                effectsController, effectsViewModel,
                 dropsController, dropsViewModel,
                 runController, runViewModel,
                 () -> showResults(window, dataAccess, assets, view[0],

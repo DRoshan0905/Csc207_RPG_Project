@@ -4,6 +4,7 @@ import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
 import entity.Stat;
+import entity.StatusEffect;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
 import interface_adapter.enemy_drops.EnemyDropsController;
@@ -11,6 +12,8 @@ import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunViewModel;
+import interface_adapter.status_effects.StatusEffectsController;
+import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 
 import javax.swing.*;
@@ -75,6 +78,8 @@ public class BattleView extends JPanel {
     private static final Color TEXT =
             new Color(239, 248, 255);
 
+    private static final Color BUFFED = new Color(120, 230, 140);
+
     private static final Color ACCENT =
             new Color(105, 217, 242);
 
@@ -99,6 +104,8 @@ public class BattleView extends JPanel {
     private final BattleViewModel viewModel;
     private final Runnable onBattleEnded;
     private boolean endReported;
+    private final StatusEffectsController effectsController;
+    private final StatusEffectsViewModel effectsViewModel;
     private final EnemyDropsController dropsController;
     private final EnemyDropsViewModel dropsViewModel;
     private final RunController runController;
@@ -160,6 +167,8 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
+            StatusEffectsController effectsController,
+            StatusEffectsViewModel effectsViewModel,
             EnemyDropsController dropsController,
             EnemyDropsViewModel dropsViewModel,
             RunController runController,
@@ -176,6 +185,8 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onBattleEnded = onBattleEnded;
+        this.effectsController = effectsController;
+        this.effectsViewModel = effectsViewModel;
         this.dropsController = dropsController;
         this.dropsViewModel = dropsViewModel;
         this.runController = runController;
@@ -729,6 +740,19 @@ public class BattleView extends JPanel {
 
         battle.next();
 
+        // Status effects such as poison act as the next turn starts.
+        effectsController.startTurn();
+        String effects = effectsViewModel.getMessage();
+        // Start the death animation for anything an effect defeated.
+        for (Fighter enemy : battle.enemies) {
+            if (!enemy.alive()) {
+                deaths.putIfAbsent(enemy, System.currentTimeMillis());
+            }
+        }
+        // Enemies defeated by an effect drop items straight away too.
+        dropsController.collectDrops();
+        String poisonDrops = dropsViewModel.getMessage();
+
         target = null;
         choosing = false;
         itemMenu.close();
@@ -736,6 +760,8 @@ public class BattleView extends JPanel {
         viewModel.setMessage(
                 viewModel.getMessage()
                         + (drops.isEmpty() ? "" : "\n" + drops)
+                        + (effects.isEmpty() ? "" : "\n" + effects)
+                        + (poisonDrops.isEmpty() ? "" : "\n" + poisonDrops)
                         + "\n"
                         + battle.prompt()
         );
@@ -1449,42 +1475,59 @@ public class BattleView extends JPanel {
         g.dispose();
     }
 
-    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened.
+    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened,
+    // and its status effects with turns left, such as "Poison 2".
     private void drawDebuffs(
             Graphics2D g,
             Fighter fighter,
             Point point) {
 
-        StringBuilder label = new StringBuilder();
+        StringBuilder stats = new StringBuilder();
 
         for (Stat stat : Stat.values()) {
             if (fighter.isWeakened(stat)) {
-                if (label.length() > 0) {
-                    label.append(' ');
+                if (stats.length() > 0) {
+                    stats.append(' ');
                 }
 
-                label.append(stat.label()).append('\u2193');
+                stats.append(stat.label()).append('\u2193');
             }
         }
 
-        if (label.length() == 0) {
-            return;
+        StringBuilder effects = new StringBuilder();
+
+        for (StatusEffect effect : fighter.getEffects()) {
+            if (effects.length() > 0) {
+                effects.append("  ");
+            }
+
+            effects.append(effect.getName()).append(' ').append(effect.getTurnsLeft());
         }
 
+        int y = point.y + 52;
+
+        if (stats.length() > 0) {
+            centeredLabel(g, stats.toString(), point.x, y, new Color(196, 140, 255));
+            y += 14;
+        }
+
+        if (effects.length() > 0) {
+            centeredLabel(g, effects.toString(), point.x, y, new Color(140, 230, 110));
+        }
+    }
+
+    // A small label on a dark pill so it stays readable on any background.
+    private void centeredLabel(Graphics2D g, String label, int centerX, int y, Color color) {
         int width =
                 g.getFontMetrics(
                                 new Font("Dialog", Font.BOLD, 11)
                         )
-                        .stringWidth(label.toString());
+                        .stringWidth(label);
 
-        text(
-                g,
-                label.toString(),
-                point.x - width / 2,
-                point.y + 52,
-                11,
-                new Color(196, 140, 255)
-        );
+        g.setColor(new Color(8, 18, 26, 190));
+        g.fillRoundRect(centerX - width / 2 - 5, y - 11, width + 10, 15, 8, 8);
+
+        text(g, label, centerX - width / 2, y, 11, color);
     }
 
     //TURN TRACKER
@@ -1686,18 +1729,9 @@ public class BattleView extends JPanel {
                 TEXT
         );
 
-        text(
-                g,
-                "ATK "
-                        + fighter.getAttack()
-                        + "  DEF "
-                        + fighter.getDefense(),
-
-                rectangle.x + 9,
-                rectangle.y + 100,
-                10,
-                TEXT
-        );
+        // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
+        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + 100);
+        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + 100);
 
         text(
                 g,
@@ -1777,6 +1811,16 @@ public class BattleView extends JPanel {
                 rectangle.width,
                 rectangle.height
         );
+    }
+
+    // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
+    private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
+        boolean buffed = fighter.isBuffed(stat);
+        String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
+
+        text(g, label, x, y, 10, buffed ? BUFFED : TEXT);
+
+        return x + g.getFontMetrics(new Font("Dialog", Font.BOLD, 10)).stringWidth(label);
     }
 
     private void text(

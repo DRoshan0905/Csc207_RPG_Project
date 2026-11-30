@@ -1,10 +1,13 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.StringJoiner;
 
 public class Fighter implements ItemTarget {
 
@@ -30,6 +33,13 @@ public class Fighter implements ItemTarget {
     }
 
     // How much each stat has been lowered by items.
+    // How much each stat has been raised by items.
+    private final Map<Stat, Integer> boosts =
+            new EnumMap<>(Stat.class);
+
+    // Active status effects, in the order they were applied.
+    private final List<StatusEffect> effects = new ArrayList<>();
+
     private final Map<Stat, Integer> reductions =
             new EnumMap<>(Stat.class);
 
@@ -134,12 +144,14 @@ public class Fighter implements ItemTarget {
 
     @Override
     public int getStat(Stat stat) {
-        return getBaseStat(stat) - reductions.getOrDefault(stat, 0);
+        return getBaseStat(stat)
+                + boosts.getOrDefault(stat, 0)
+                - reductions.getOrDefault(stat, 0);
     }
 
     @Override
     public int getBaseStat(Stat stat) {
-        // Includes wave scaling and finishing-blow buffs, but not item reductions.
+        // Includes wave scaling and finishing-blow buffs, but not item effects.
         return stat == Stat.ATTACK
                 ? attack + wavesCleared + attackBonus
                 : defense + wavesCleared + defenseBonus;
@@ -150,19 +162,71 @@ public class Fighter implements ItemTarget {
         reductions.merge(stat, amount, Integer::sum);
     }
 
-    /** Attack after any reductions. Use this in damage formulas. */
+    @Override
+    public int getBoost(Stat stat) {
+        return boosts.getOrDefault(stat, 0);
+    }
+
+    @Override
+    public void raiseStat(Stat stat, int amount) {
+        boosts.merge(stat, amount, Integer::sum);
+    }
+
+    /** Attack after item effects. Use this in damage formulas. */
     public int getAttack() {
         return getStat(Stat.ATTACK);
     }
 
-    /** Defense after any reductions. Use this in damage formulas. */
+    /** Defense after item effects. Use this in damage formulas. */
     public int getDefense() {
         return getStat(Stat.DEFENSE);
     }
 
+    @Override
+    public void addEffect(StatusEffect effect) {
+        effects.add(effect);
+    }
+
+    @Override
+    public boolean hasEffect(String name) {
+        return effects.stream().anyMatch(e -> e.getName().equals(name));
+    }
+
+    public List<StatusEffect> getEffects() {
+        return Collections.unmodifiableList(effects);
+    }
+
+    /**
+     * Applies every active effect at the start of this fighter's turn and
+     * removes the ones that have run out. Returns what happened, or "".
+     */
+    public String startTurn() {
+        StringJoiner messages = new StringJoiner("\n");
+        Iterator<StatusEffect> it = effects.iterator();
+
+        while (it.hasNext() && alive()) {
+            StatusEffect effect = it.next();
+            messages.add(effect.onTurnStart(this));
+            if (effect.isExpired()) {
+                it.remove();
+            }
+        }
+
+        if (!alive()) {
+            effects.clear();
+        }
+
+        return messages.toString();
+    }
+
     /** True if an item has lowered this stat. */
     public boolean isWeakened(Stat stat) {
-        return getStat(stat) < getBaseStat(stat);
+        return reductions.getOrDefault(stat, 0) > 0;
+    }
+
+    /** True if an item has raised this stat. */
+    public boolean isBuffed(Stat stat) {
+        return boosts.getOrDefault(stat, 0) > 0;
     }
 
     public void takeDamage(int damage) {
