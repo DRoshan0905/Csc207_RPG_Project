@@ -26,14 +26,14 @@ public final class GameWindow extends JFrame {
     private final SaveLoadController controller;
     private final JPanel content = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel("Choose New Game or Continue.");
-    private final JButton newGame = new JButton("New Game");
-    private final JButton continueGame = new JButton("Continue");
-    private final JButton savedLog = new JButton("View Saved Log");
-    private final JButton save = new JButton("Save");
-    private final JButton saveAndExit = new JButton("Save & Exit");
-    private final JButton battleLog = new JButton("Battle Log");
-    private final JButton nextWave = new JButton("Next Wave");
-    private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    private final JButton newGame = GameWindowStyle.button("New Game", false);
+    private final JButton continueGame = GameWindowStyle.button("Continue", true);
+    private final JButton savedLog = GameWindowStyle.button("View Saved Log", false);
+    private final JButton save = GameWindowStyle.button("Save", true);
+    private final JButton saveAndExit = GameWindowStyle.button("Save & Exit", false);
+    private final JButton battleLog = GameWindowStyle.button("Battle Log", false);
+    private final JButton nextWave = GameWindowStyle.button("Next Wave", false);
+    private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
     private final GameDataAccessInterface dataAccess = new GameDataAccessObject();
     private GameAssets assets;
     private BattleView view;
@@ -60,11 +60,17 @@ public final class GameWindow extends JFrame {
         saveAndExit.addActionListener(event -> requestSave(true));
         battleLog.addActionListener(event -> showBattleLog());
         nextWave.addActionListener(event -> loadNextWave());
+        content.setBackground(GameWindowStyle.BACKGROUND);
+        toolbar.setBackground(GameWindowStyle.BACKGROUND);
+        toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, GameWindowStyle.BORDER));
         toolbar.add(save);
         toolbar.add(saveAndExit);
         toolbar.add(battleLog);
         toolbar.add(nextWave);
-        status.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        status.setForeground(GameWindowStyle.MUTED);
+        status.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, GameWindowStyle.BORDER),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
         content.add(status, BorderLayout.SOUTH);
         setContentPane(content);
         showMenu();
@@ -75,9 +81,15 @@ public final class GameWindow extends JFrame {
 
     private void showMenu() {
         JPanel menu = new JPanel(new GridBagLayout());
+        menu.setOpaque(false);
         menu.setPreferredSize(new Dimension(1080, 640));
-        JPanel choices = new JPanel(new GridLayout(0, 1, 12, 16));
+        JPanel choices = new JPanel(new GridLayout(0, 1, 0, 12));
+        choices.setBackground(GameWindowStyle.PANEL);
+        choices.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(GameWindowStyle.BORDER),
+                BorderFactory.createEmptyBorder(24, 32, 28, 32)));
         JLabel title = new JLabel("RPG Battle", SwingConstants.CENTER);
+        title.setForeground(GameWindowStyle.ACCENT);
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         choices.add(title);
         choices.add(newGame);
@@ -152,10 +164,9 @@ public final class GameWindow extends JFrame {
 
     private void saveCheckpoint(boolean exit) {
         if (!ownsSave && controller.hasSave()) {
-            int answer = JOptionPane.showConfirmDialog(this,
-                    "Replace the previous saved game with this battle?",
-                    "Replace saved game", JOptionPane.YES_NO_OPTION);
-            if (answer != JOptionPane.YES_OPTION) {
+            int answer = showPrompt("Replace saved game", "Replace the previous saved game with this battle?",
+                    "Replace Save", "Cancel");
+            if (answer != 0) {
                 resume("Save cancelled. The previous save has been kept.");
                 return;
             }
@@ -188,7 +199,8 @@ public final class GameWindow extends JFrame {
         }
         setBusy(true, "Waiting for the current action to finish...");
         view.atCheckpoint(() -> {
-            showLog(assets.battle.getLog(), "Battle Log");
+            status.setText("Battle paused.");
+            showLog(assets.battle.getLog(), "Battle Log", null);
             resume("Battle resumed.");
         });
     }
@@ -196,19 +208,22 @@ public final class GameWindow extends JFrame {
     private void loadSavedLog() {
         setBusy(true, "Loading saved combat history...");
         background(controller::load, state -> {
-            showLog(state.log, "Saved Battle Log — " + state.savedAt);
+            status.setText("Viewing saved combat history.");
+            showLog(state.log, "Saved Battle Log", "Saved " + state.savedAt);
             setBusy(false, "Choose New Game or Continue.");
         }, error -> fail("Could not load the saved log", error));
     }
 
-    private void showLog(List<String> entries, String title) {
+    private void showLog(List<String> entries, String title, String subtitle) {
         String text = String.join("\n\n", entries);
-        JTextArea history = new JTextArea(text.isEmpty() ? "No combat events yet." : text, 20, 65);
-        history.setEditable(false);
-        history.setLineWrap(true);
-        history.setWrapStyleWord(true);
+        JTextArea history = GameWindowStyle.textArea(text.isEmpty() ? "No combat events yet." : text, 16, 54);
         history.setCaretPosition(history.getDocument().getLength());
-        JOptionPane.showMessageDialog(this, new JScrollPane(history), title, JOptionPane.PLAIN_MESSAGE);
+        GameWindowStyle.showDialog(this, title, subtitle, GameWindowStyle.scrollPane(history), "Close");
+    }
+
+    private int showPrompt(String title, String message, String... choices) {
+        JTextArea detail = GameWindowStyle.textArea(message, 3, 42);
+        return GameWindowStyle.showDialog(this, title, null, GameWindowStyle.scrollPane(detail), choices);
     }
 
     private void requestExit() {
@@ -221,10 +236,8 @@ public final class GameWindow extends JFrame {
         }
         setBusy(true, "Waiting for the current action to finish...");
         view.atCheckpoint(() -> {
-            Object[] choices = {"Save & Exit", "Exit Without Saving", "Cancel"};
-            int answer = JOptionPane.showOptionDialog(this, "Save your battle before closing?",
-                    "Unsaved progress", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-                    null, choices, choices[0]);
+            int answer = showPrompt("Unsaved progress", "Save your battle before closing?",
+                    "Save & Exit", "Exit Without Saving", "Cancel");
             if (answer == 0) {
                 saveCheckpoint(true);
             } else if (answer == 1) {
@@ -244,7 +257,7 @@ public final class GameWindow extends JFrame {
 
     private void fail(String title, Throwable error) {
         String detail = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-        JOptionPane.showMessageDialog(this, detail, title, JOptionPane.ERROR_MESSAGE);
+        showPrompt(title, detail, "Close");
         resume(title + ".");
     }
 
