@@ -5,8 +5,12 @@ import data_access.GameDataAccessInterface;
 import data_access.GameDataAccessObject;
 import entity.Battle;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunPresenter;
+import interface_adapter.run.RunViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
+import use_case.run.RunInteractor;
 import view.BattleView;
 import view.BattleViewModel;
 import view.ItemMenuView;
@@ -21,6 +25,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ExecutionException;
 
 public class Main {
@@ -76,6 +81,11 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
+        RunViewModel runViewModel = new RunViewModel();
+        Random random = new Random();
+        RunController runController = new RunController(
+                new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
+
         JButton nextWave = new JButton("Next Wave");
         nextWave.setEnabled(false);
         nextWave.addActionListener(event -> {
@@ -85,6 +95,7 @@ public class Main {
         });
 
         BattleView view = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+                runController, runViewModel,
                 () -> nextWave.setEnabled(true));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view, BorderLayout.CENTER);
