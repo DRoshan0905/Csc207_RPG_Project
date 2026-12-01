@@ -127,6 +127,7 @@ public class BattleView extends JPanel {
     private final ItemMenuView itemMenu;
     private final ItemsViewModel itemsViewModel;
     private final TurnMarker turnMarker = new TurnMarker();
+    private final TurnOrderTracker turnOrderTracker = new TurnOrderTracker();
 
     private Fighter popupTarget;
     private DamagePopup popup;
@@ -1028,7 +1029,7 @@ public class BattleView extends JPanel {
             popup.draw(g, targetBox(popupTarget));
         }
 
-        drawTracker(g);
+        turnOrderTracker.draw(g, battle.preview(5), assets.art, getWidth(), System.currentTimeMillis() - openedAt);
 
         for (int i = 0;
              i < battle.players.size();
@@ -1050,7 +1051,7 @@ public class BattleView extends JPanel {
             drawCombatEffect(g);
         }
 
-        drawTracker(g);
+        turnOrderTracker.draw(g, battle.preview(5), assets.art, getWidth(), System.currentTimeMillis() - openedAt);
 
         Rectangle dialogue =
                 dialogueBox();
@@ -1528,106 +1529,6 @@ public class BattleView extends JPanel {
         g.fillRoundRect(centerX - width / 2 - 5, y - 11, width + 10, 15, 8, 8);
 
         text(g, label, centerX - width / 2, y, 11, color);
-    }
-
-    //TURN TRACKER
-
-    private void drawTracker(
-            Graphics2D g) {
-
-        text(
-                g,
-                "TURN ORDER",
-                24,
-                58,
-                12,
-                TEXT
-        );
-
-        List<Fighter> next =
-                battle.preview(5);
-
-        int width =
-                Math.min(
-                        145,
-                        (int) (
-                                getWidth()
-                                        * .72
-                                        / 5
-                        )
-                );
-
-        for (int i = 0;
-             i < next.size();
-             i++) {
-
-            Fighter fighter =
-                    next.get(i);
-
-            Rectangle rectangle =
-                    new Rectangle(
-                            24
-                                    + i
-                                    * (width + 6),
-                            68,
-                            width,
-                            75
-                    );
-
-            panel(
-                    g,
-                    rectangle,
-                    fighter.player
-                            ? ACCENT
-                            : ENEMY
-            );
-
-            GameAssets.Art art =
-                    assets.art.get(fighter);
-
-            art.idle.draw(
-                    g,
-                    rectangle.x + 25,
-                    rectangle.y + 47,
-                    34.0
-                            / art.idle.bodyHeight,
-                    art.mirror,
-                    System.currentTimeMillis()
-                            - openedAt,
-                    true
-            );
-
-            text(
-                    g,
-                    i == 0
-                            ? "NOW"
-                            : "+" + i,
-                    rectangle.x + 53,
-                    rectangle.y + 22,
-                    13,
-                    fighter.player
-                            ? ACCENT
-                            : ENEMY
-            );
-
-            text(
-                    g,
-                    "SPD " + fighter.speed,
-                    rectangle.x + 53,
-                    rectangle.y + 41,
-                    11,
-                    TEXT
-            );
-
-            text(
-                    g,
-                    fighter.name,
-                    rectangle.x + 8,
-                    rectangle.y + 65,
-                    12,
-                    TEXT
-            );
-        }
     }
 
     //PLAYER CARDS

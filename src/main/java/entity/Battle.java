@@ -2,7 +2,6 @@
 package entity;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -11,12 +10,11 @@ public class Battle {
     public final List<Fighter> players;
     public final List<Fighter> enemies;
 
-    private final List<Fighter> turnOrder;
+    private final TurnScheduler turnScheduler;
     private final DamagePolicy damagePolicy;
     private final int wave;
     private final Random buffRandom;
 
-    private int turnIndex;
     private int turnsTaken;
     private boolean lastTurnCounted;
 
@@ -47,20 +45,11 @@ public class Battle {
         this.buffRandom = java.util.Objects.requireNonNull(buffRandom);
         this.damagePolicy = java.util.Objects.requireNonNull(damagePolicy);
 
-        this.turnOrder = new ArrayList<>();
-        turnOrder.addAll(players);
-        turnOrder.addAll(enemies);
-
-        turnOrder.sort(
-                Comparator.comparingInt(
-                        (Fighter fighter) -> fighter.speed
-                ).reversed()
-        );
-
-        turnIndex = 0;
+        List<Fighter> fighters = new ArrayList<>(players);
+        fighters.addAll(enemies);
+        this.turnScheduler = new TurnScheduler(fighters, new SpeedTurnOrderPolicy());
         ended = false;
 
-        skipDeadFighters();
     }
 
     public int getWave() {
@@ -85,11 +74,7 @@ public class Battle {
     }
 
     public Fighter current() {
-        if (ended || turnOrder.isEmpty()) {
-            return null;
-        }
-
-        return turnOrder.get(turnIndex);
+        return ended ? null : turnScheduler.current();
     }
 
     public boolean isValidTarget(Fighter attacker, Fighter target) {
@@ -175,7 +160,7 @@ public class Battle {
     }
 
     public void next() {
-        if (turnOrder.isEmpty()) {
+        if (turnScheduler.current() == null) {
             return;
         }
 
@@ -197,49 +182,11 @@ public class Battle {
             return;
         }
 
-        turnIndex = (turnIndex + 1) % turnOrder.size();
-        skipDeadFighters();
-    }
-
-    private void skipDeadFighters() {
-        if (turnOrder.isEmpty()) {
-            return;
-        }
-
-        int checked = 0;
-
-        while (!turnOrder.get(turnIndex).alive()
-                && checked < turnOrder.size()) {
-
-            turnIndex = (turnIndex + 1) % turnOrder.size();
-            checked++;
-        }
+        turnScheduler.advance();
     }
 
     public List<Fighter> preview(int amount) {
-        List<Fighter> result = new ArrayList<>();
-
-        if (ended || turnOrder.isEmpty() || amount <= 0) {
-            return result;
-        }
-
-        int index = turnIndex;
-
-        if (turnOrder.stream().noneMatch(Fighter::alive)) {
-            return result;
-        }
-
-        while (result.size() < amount) {
-            Fighter fighter = turnOrder.get(index);
-
-            if (fighter.alive()) {
-                result.add(fighter);
-            }
-
-            index = (index + 1) % turnOrder.size();
-        }
-
-        return result;
+        return ended ? new ArrayList<>() : turnScheduler.preview(amount);
     }
 
     private void updateBattleState() {
