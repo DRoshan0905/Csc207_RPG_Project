@@ -347,8 +347,10 @@ public class BattleView extends JPanel {
     private void setupTargetKeys() {
         bindTargetKey("LEFT", "previous-target", () -> moveTarget(-1));
         bindTargetKey("RIGHT", "next-target", () -> moveTarget(1));
-        bindTargetKey("ENTER", "confirm-target", this::confirmTarget);
-        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargeting);
+        bindTargetKey("UP", "previous-item", () -> moveItemHighlight(-1));
+        bindTargetKey("DOWN", "next-item", () -> moveItemHighlight(1));
+        bindTargetKey("ENTER", "confirm-target", this::confirmOrSelectItem);
+        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargetOrItem);
     }
 
     private void bindTargetKey(String key, String name, Runnable action) {
@@ -498,19 +500,12 @@ public class BattleView extends JPanel {
     }
 
     private void clickItems(Point point) {
+        if (itemMenu.clickArrow(point, dialogueBox())) {
+            return;
+        }
+
         if (itemMenu.select(point, dialogueBox())) {
-            List<Fighter> candidates = itemMenu.targetsEnemies()
-                    ? battle.enemies : battle.players;
-            TargetRule rule = (actor, candidate) -> {
-                int index = candidates.indexOf(candidate);
-                return index >= 0 && (itemMenu.targetsEnemies()
-                        ? itemMenu.canUseOnEnemy(index)
-                        : itemMenu.canUseOnHero(index));
-            };
-            beginTargeting(rule, candidates, chosen -> {
-                int index = candidates.indexOf(chosen);
-                if (index >= 0) itemMenu.useOn(index);
-            });
+            beginItemTargeting();
             return;
         }
 
@@ -518,6 +513,56 @@ public class BattleView extends JPanel {
         if (targetSelection != null && selected != null && targetSelection.choose(selected)) {
             target = selected;
             confirmTarget();
+        }
+    }
+
+    /**
+     * Targets the selected item the same way attacks are targeted: through
+     * TargetSelection, with the item's rule from TargetRules.
+     */
+    private void beginItemTargeting() {
+        cancelTargeting();
+        List<Fighter> candidates = itemMenu.targetsEnemies()
+                ? battle.enemies : battle.players;
+        beginTargeting(TargetRules.item(itemMenu.targetsEnemies(), candidates, itemMenu::canUseAt),
+                candidates, chosen -> {
+                    int index = candidates.indexOf(chosen);
+                    if (index >= 0) itemMenu.useOn(index);
+                });
+        if (targetSelection != null && targetSelection.selected() == null) {
+            cancelTargeting();
+            itemMenu.clearSelection();
+            itemsViewModel.setMessage("Nobody can use that right now.");
+        }
+    }
+
+    /** Up/Down in the item list. Moving to another item cancels its targeting. */
+    private void moveItemHighlight(int direction) {
+        if (!canAct() || !itemMenu.isOpen()) return;
+        int before = itemMenu.highlightedIndex();
+        itemMenu.moveHighlight(direction);
+        if (itemMenu.highlightedIndex() != before) {
+            cancelTargeting();
+            itemsViewModel.setMessage("Choose an item.");
+        }
+    }
+
+    /** Enter confirms a target, or picks the highlighted item if none is being targeted. */
+    private void confirmOrSelectItem() {
+        if (targetSelection != null) {
+            confirmTarget();
+        } else if (canAct() && itemMenu.isOpen() && itemMenu.selectHighlighted()) {
+            beginItemTargeting();
+        }
+    }
+
+    /** Escape backs out one step: from choosing a target to choosing an item. */
+    private void cancelTargetOrItem() {
+        boolean wasTargeting = targetSelection != null;
+        cancelTargeting();
+        if (wasTargeting && itemMenu.hasSelection()) {
+            itemMenu.clearSelection();
+            itemsViewModel.setMessage("Choose an item.");
         }
     }
 
@@ -1574,7 +1619,9 @@ public class BattleView extends JPanel {
                 (!battle.ended
                         && fighter
                         == battle.current())
-                        || itemMenu.canUseOnHero(index)
+                        || (itemMenu.hasSelection()
+                        && !itemMenu.targetsEnemies()
+                        && itemMenu.canUseAt(index))
 
                         ? ACCENT
                         : new Color(
