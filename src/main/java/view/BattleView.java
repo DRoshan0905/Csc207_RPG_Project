@@ -160,6 +160,9 @@ public class BattleView extends JPanel {
     private long phaseStart;
     private Fighter defendingEffectTarget;
     private long defendingEffectStart;
+    private GameAssets.Clip itemEffect;
+    private Fighter itemEffectTarget;
+    private long itemEffectStart;
     private long readyAt;
     private long hitAt;
 
@@ -567,6 +570,7 @@ public class BattleView extends JPanel {
     }
 
     private void itemUsed(int targetIndex) {
+        startItemEffect(targetIndex);
         // A revived hero should be drawn again.
         deaths.keySet().removeIf(Fighter::alive);
         viewModel.setMessage(itemsViewModel.getMessage());
@@ -1119,6 +1123,7 @@ public class BattleView extends JPanel {
         }
 
         drawDefendEffect(g);
+        drawItemEffect(g);
 
         if (popup != null) {
             popup.draw(g, targetBox(popupTarget));
@@ -1334,6 +1339,32 @@ public class BattleView extends JPanel {
         Point point = position(victim);
         clip.draw(g, point.x, point.y - 15, 1.5, false,
                 System.currentTimeMillis() - phaseStart, false);
+    }
+
+    /** Plays the effect for the item just used on its target, if one is loaded. */
+    private void startItemEffect(int targetIndex) {
+        List<Fighter> side = itemsViewModel.isLastTargetEnemy() ? battle.enemies : battle.players;
+        GameAssets.Clip clip = assets.itemEffects.get(itemsViewModel.getLastItemKind());
+        if (clip == null || targetIndex < 0 || targetIndex >= side.size()) {
+            itemEffect = null;
+            return;
+        }
+        itemEffect = clip;
+        itemEffectTarget = side.get(targetIndex);
+        itemEffectStart = System.currentTimeMillis();
+    }
+
+    private void drawItemEffect(Graphics2D g) {
+        if (itemEffect == null || itemEffectTarget == null) {
+            return;
+        }
+        long elapsed = System.currentTimeMillis() - itemEffectStart;
+        if (elapsed >= itemEffect.duration) {
+            itemEffect = null;
+            return;
+        }
+        Point point = position(itemEffectTarget);
+        itemEffect.draw(g, point.x, point.y - 15, 1.3, false, elapsed, false);
     }
 
     private void drawDefendEffect(Graphics2D g) {

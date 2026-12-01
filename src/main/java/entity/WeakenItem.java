@@ -34,6 +34,11 @@ public class WeakenItem implements Item {
     }
 
     @Override
+    public ItemKind getKind() {
+        return ItemKind.WEAKEN;
+    }
+
+    @Override
     public boolean canUse(ItemTarget target) {
         return target.alive() && target.getStat(stat) > floor(target);
     }

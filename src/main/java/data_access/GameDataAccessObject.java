@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Battle;
 import entity.Fighter;
+import entity.ItemKind;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -54,6 +55,14 @@ public class GameDataAccessObject implements GameDataAccessInterface {
      * buttons use the first frame of their effect.
      */
     static final String RUN_ICON_EFFECT = "fx/14.gif";
+
+    /** The effect shown on an item's target, by what the item does. */
+    static final Map<ItemKind, String> ITEM_EFFECTS = Map.of(
+            ItemKind.HEALING, "fx/7.gif",
+            ItemKind.REVIVE, "fx/12.gif",
+            ItemKind.BUFF, "fx/4.gif",
+            ItemKind.WEAKEN, "fx/13.gif",
+            ItemKind.STATUS_EFFECT, "fx/3.gif");
     static final int RUN_ICON_FRAME = 1;
 
     // Paths starting with this come from another pack.
@@ -214,6 +223,15 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         } catch (Exception exception) {
             System.err.println("No icon for Run: " + exception.getMessage());
         }
+
+        ITEM_EFFECTS.forEach((kind, path) -> {
+            // A missing effect should not prevent playing.
+            try {
+                game.itemEffects.put(kind.name(), gif(path));
+            } catch (Exception exception) {
+                System.err.println("No effect for " + kind + ": " + exception.getMessage());
+            }
+        });
 
         game.heroAttackEffect = gif("fx/5.gif");
         game.enemyAttackEffect = gif("fx/6.gif");

@@ -31,6 +31,11 @@ public class BuffItem implements Item {
     // Uses the default target side: heroes.
 
     @Override
+    public ItemKind getKind() {
+        return ItemKind.BUFF;
+    }
+
+    @Override
     public boolean canUse(ItemTarget target) {
         return target.alive() && target.getBoost(stat) < cap(target);
     }

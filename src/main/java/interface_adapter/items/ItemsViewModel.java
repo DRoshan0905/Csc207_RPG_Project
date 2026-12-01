@@ -13,6 +13,8 @@ public class ItemsViewModel {
 
     private List<ItemRow> rows = List.of();
     private String message = "";
+    private String lastItemKind = "";
+    private boolean lastTargetEnemy;
 
     public List<ItemRow> getRows() {
         return rows;
@@ -28,6 +30,21 @@ public class ItemsViewModel {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    /** Kind of the last item used, such as "HEALING", or "" if none. */
+    public String getLastItemKind() {
+        return lastItemKind;
+    }
+
+    /** Whether the last item was used on an enemy. */
+    public boolean isLastTargetEnemy() {
+        return lastTargetEnemy;
+    }
+
+    public void setLastUse(String itemKind, boolean targetEnemy) {
+        this.lastItemKind = itemKind;
+        this.lastTargetEnemy = targetEnemy;
     }
 
     public void fireItemUsed(int targetIndex) {

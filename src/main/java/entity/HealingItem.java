@@ -20,6 +20,11 @@ public class HealingItem implements Item {
     }
 
     @Override
+    public ItemKind getKind() {
+        return ItemKind.HEALING;
+    }
+
+    @Override
     public boolean canUse(ItemTarget target) {
         return target.alive() && target.getHp() < target.getMaxHp();
     }

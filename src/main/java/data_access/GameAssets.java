@@ -27,6 +27,9 @@ public class GameAssets {
     // Icons by item name.
     public final Map<String, BufferedImage> icons = new HashMap<>();
 
+    // Effect played on an item's target, by item kind ("HEALING", "WEAKEN", ...).
+    public final Map<String, Clip> itemEffects = new HashMap<>();
+
     // Icons for action buttons that have no effect animation (Items, Run).
     public final Map<String, BufferedImage> actionIcons = new HashMap<>();
 
