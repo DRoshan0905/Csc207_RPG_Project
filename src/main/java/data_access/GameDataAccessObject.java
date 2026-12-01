@@ -2,8 +2,8 @@ package data_access;
 
 import entity.Battle;
 import entity.Fighter;
-import entity.GameState;
 import entity.ItemKind;
+import use_case.save_load.GameState;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -135,7 +135,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
     @Override
     public GameAssets load(GameState state) throws Exception {
-        Battle restored = Battle.restore(state);
+        Battle restored = Battle.restore(state.battle);
         if (restored.players.size() > HERO_FOLDERS.length || restored.enemies.size() > ENEMY_FOLDERS.length) {
             throw new IOException("The saved encounter has too many fighters.");
         }

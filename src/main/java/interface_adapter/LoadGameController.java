@@ -1,6 +1,6 @@
 package interface_adapter;
 
-import entity.GameState;
+import use_case.save_load.GameState;
 import use_case.save_load.LoadGameInteractor;
 
 import java.io.IOException;

@@ -1,6 +1,6 @@
 package data_access;
 
-import entity.GameState;
+import use_case.save_load.GameState;
 
 public interface GameDataAccessInterface {
 

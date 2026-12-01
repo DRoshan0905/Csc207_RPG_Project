@@ -2,7 +2,6 @@ package use_case.save_load;
 
 import entity.Battle;
 import entity.Fighter;
-import entity.GameState;
 import entity.HealingItem;
 import entity.Inventory;
 import org.junit.jupiter.api.Test;
@@ -43,8 +42,8 @@ class SaveLoadInteractorTest {
         assertEquals(19, checkpoint.backgroundId);
         assertEquals(1, checkpoint.itemsUsed);
         assertEquals(1, checkpoint.inventory.get("Potion"));
-        assertEquals(100, checkpoint.players.get(0).hp);
-        assertEquals(checkpoint.enemies.get(0).id, checkpoint.turnOrder.get(checkpoint.cursor));
+        assertEquals(100, checkpoint.battle.players.get(0).hp);
+        assertEquals(checkpoint.battle.enemies.get(0).id, checkpoint.battle.turnOrder.get(checkpoint.battle.cursor));
         assertFalse(save.hasSave());
     }
 
@@ -61,7 +60,7 @@ class SaveLoadInteractorTest {
     @Test
     void loadReadsAnExistingSlotThroughTheRepository() throws IOException {
         assertFalse(load.hasSave());
-        GameState checkpoint = battle.snapshot(savedAt.toString(), 19, inventory);
+        GameState checkpoint = new GameState(savedAt.toString(), 19, battle.snapshot(), inventory.snapshot(), 0);
         repository.state = checkpoint;
 
         assertTrue(load.hasSave());

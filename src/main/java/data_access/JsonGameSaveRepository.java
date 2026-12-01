@@ -6,8 +6,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
-import entity.GameState;
+import entity.BattleSnapshot;
 import entity.Stat;
+import use_case.save_load.GameState;
 import use_case.save_load.GameSaveRepository;
 
 import java.io.IOException;
@@ -29,6 +30,7 @@ import java.util.Map;
 
 /** One local save slot. JSON and filesystem details stay outside the use cases. */
 public final class JsonGameSaveRepository implements GameSaveRepository {
+    private static final int FORMAT_VERSION = 4;
     private final Path file;
     private final Gson gson = new GsonBuilder().setPrettyPrinting()
             .setStrictness(Strictness.STRICT).create();
@@ -44,13 +46,13 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
 
     @Override
     public void save(GameState state) throws IOException {
-        state.validate();
+        JsonObject json = encode(state);
         Files.createDirectories(file.getParent());
         Path temporary = Files.createTempFile(file.getParent(), ".save-", ".tmp");
         try {
             try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE);
                  Writer writer = Channels.newWriter(channel, StandardCharsets.UTF_8)) {
-                gson.toJson(state, writer);
+                gson.toJson(json, writer);
                 writer.flush();
                 channel.force(true);
             }
@@ -80,7 +82,7 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
             }
             if (version == 3) {
                 upgradeVersionThree(json);
-            } else if (version != GameState.FORMAT_VERSION) {
+            } else if (version != FORMAT_VERSION) {
                 throw new IOException("This save format is unsupported. The existing file has been kept.");
             }
             return decode(json);
@@ -88,6 +90,16 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
             throw new IOException("The saved game is invalid or uses an unsupported format. "
                     + "You can start a new game; the existing file has been kept.", exception);
         }
+    }
+
+    private JsonObject encode(GameState state) {
+        JsonObject json = gson.toJsonTree(state.battle).getAsJsonObject();
+        json.addProperty("formatVersion", FORMAT_VERSION);
+        json.addProperty("savedAt", state.savedAt);
+        json.addProperty("backgroundId", state.backgroundId);
+        json.add("inventory", gson.toJsonTree(state.inventory));
+        json.addProperty("itemsUsed", state.itemsUsed);
+        return json;
     }
 
     private void upgradeVersionTwo(JsonObject json) {
@@ -139,18 +151,19 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         JsonObject inventory = json.getAsJsonObject("inventory");
         Map<String, Integer> counts = new LinkedHashMap<>();
         inventory.keySet().forEach(name -> counts.put(name, number(inventory, name)));
-        return new GameState(string(json, "savedAt"), number(json, "backgroundId"), number(json, "wave"),
+        BattleSnapshot battle = new BattleSnapshot(number(json, "wave"),
                 fighters(json, "players"), fighters(json, "enemies"), stringList(json, "turnOrder"),
                 number(json, "cursor"), bool(json, "ended"), bool(json, "escaped"),
-                number(json, "turnsTaken"), bool(json, "lastTurnCounted"), stringList(json, "log"),
-                counts, number(json, "itemsUsed"));
+                number(json, "turnsTaken"), bool(json, "lastTurnCounted"), stringList(json, "log"));
+        return new GameState(string(json, "savedAt"), number(json, "backgroundId"),
+                battle, counts, number(json, "itemsUsed"));
     }
 
-    private List<GameState.FighterState> fighters(JsonObject json, String key) {
-        List<GameState.FighterState> result = new ArrayList<>();
+    private List<BattleSnapshot.FighterState> fighters(JsonObject json, String key) {
+        List<BattleSnapshot.FighterState> result = new ArrayList<>();
         for (JsonElement element : array(json, key)) {
             JsonObject fighter = element.getAsJsonObject();
-            result.add(new GameState.FighterState(string(fighter, "id"), string(fighter, "assetId"),
+            result.add(new BattleSnapshot.FighterState(string(fighter, "id"), string(fighter, "assetId"),
                     string(fighter, "name"), bool(fighter, "player"), number(fighter, "maxHp"),
                     number(fighter, "hp"), number(fighter, "attack"), number(fighter, "defense"),
                     number(fighter, "speed"), bool(fighter, "guarding"), bool(fighter, "boss"),
@@ -168,11 +181,11 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         return result;
     }
 
-    private List<GameState.PoisonState> poison(JsonObject fighter) {
-        List<GameState.PoisonState> result = new ArrayList<>();
+    private List<BattleSnapshot.PoisonState> poison(JsonObject fighter) {
+        List<BattleSnapshot.PoisonState> result = new ArrayList<>();
         for (JsonElement element : array(fighter, "poison")) {
             JsonObject effect = element.getAsJsonObject();
-            result.add(new GameState.PoisonState(number(effect, "percentOfMaxHp"), number(effect, "turnsLeft")));
+            result.add(new BattleSnapshot.PoisonState(number(effect, "percentOfMaxHp"), number(effect, "turnsLeft")));
         }
         return result;
     }

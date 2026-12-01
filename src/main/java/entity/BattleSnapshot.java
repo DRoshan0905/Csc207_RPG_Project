@@ -1,18 +1,12 @@
 package entity;
 
-import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-public final class GameState {
-    public static final int FORMAT_VERSION = 4;
-
-    public final int formatVersion;
-    public final String savedAt;
-    public final int backgroundId;
+public final class BattleSnapshot {
     public final int wave;
     public final List<FighterState> players;
     public final List<FighterState> enemies;
@@ -23,16 +17,10 @@ public final class GameState {
     public final int turnsTaken;
     public final boolean lastTurnCounted;
     public final List<String> log;
-    public final Map<String, Integer> inventory;
-    public final int itemsUsed;
 
-    public GameState(String savedAt, int backgroundId, int wave, List<FighterState> players,
-                     List<FighterState> enemies, List<String> turnOrder, int cursor, boolean ended,
-                     boolean escaped, int turnsTaken, boolean lastTurnCounted,
-                     List<String> log, Map<String, Integer> inventory, int itemsUsed) {
-        this.formatVersion = FORMAT_VERSION;
-        this.savedAt = savedAt;
-        this.backgroundId = backgroundId;
+    public BattleSnapshot(int wave, List<FighterState> players, List<FighterState> enemies,
+                          List<String> turnOrder, int cursor, boolean ended, boolean escaped,
+                          int turnsTaken, boolean lastTurnCounted, List<String> log) {
         this.wave = wave;
         this.players = List.copyOf(players);
         this.enemies = List.copyOf(enemies);
@@ -43,15 +31,11 @@ public final class GameState {
         this.turnsTaken = turnsTaken;
         this.lastTurnCounted = lastTurnCounted;
         this.log = List.copyOf(log);
-        this.inventory = Map.copyOf(inventory);
-        this.itemsUsed = itemsUsed;
         validate();
     }
 
-    public void validate() {
-        Instant.parse(savedAt);
-        require(formatVersion == FORMAT_VERSION && backgroundId >= 1 && backgroundId <= 24
-                && wave >= 1 && turnsTaken >= 0 && itemsUsed >= 0, "Invalid save version, background, wave, or turn");
+    private void validate() {
+        require(wave >= 1 && turnsTaken >= 0, "Invalid wave or turn");
         require(!players.isEmpty() && !enemies.isEmpty(), "A battle needs both teams");
         require(players.stream().allMatch(fighter -> fighter.player && !fighter.boss)
                 && enemies.stream().noneMatch(fighter -> fighter.player), "Invalid fighter team");
@@ -72,8 +56,6 @@ public final class GameState {
                         && (ended || roster.get(turnOrder.get(cursor)).hp > 0),
                 "Invalid saved battle outcome");
         require(log.stream().allMatch(message -> message != null && !message.isBlank()), "Invalid combat log");
-        inventory.forEach((item, quantity) ->
-                require(!item.isBlank() && quantity != null && quantity >= 0, "Invalid inventory entry"));
     }
 
     private static void require(boolean condition, String message) {

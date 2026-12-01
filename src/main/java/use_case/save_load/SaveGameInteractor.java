@@ -1,7 +1,6 @@
 package use_case.save_load;
 
 import entity.Battle;
-import entity.GameState;
 import entity.Inventory;
 import java.io.IOException;
 import java.time.Clock;
@@ -22,7 +21,8 @@ public final class SaveGameInteractor {
 
     /** Call on the game thread while combat is paused at a completed action. */
     public GameState capture(Battle battle, int backgroundId, Inventory inventory, int itemsUsedAtStart) {
-        return battle.snapshot(Instant.now(clock).toString(), backgroundId, inventory, itemsUsedAtStart);
+        return new GameState(Instant.now(clock).toString(), backgroundId, battle.snapshot(),
+                inventory.snapshot(), inventory.getUsedCount() - itemsUsedAtStart);
     }
 
     /** The detached snapshot can safely be written on a background thread. */

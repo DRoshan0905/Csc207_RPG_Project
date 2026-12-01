@@ -9,12 +9,12 @@ import use_case.use_item.UseItemInputData;
 import use_case.use_item.UseItemInteractor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class SaveStateTest {
-    private static final String TIME = "2026-11-29T20:00:00Z";
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90, false, "warrior");
     private final Fighter ally = new Fighter("Mage", true, 60, 20, 10, 70, false, "mage");
 
@@ -31,7 +31,7 @@ class SaveStateTest {
         ally.takeDamage(ally.getHp());
         bossWave.defend();
         bossWave.next();
-        GameState checkpoint = bossWave.snapshot(TIME, 10, new Inventory());
+        BattleSnapshot checkpoint = bossWave.snapshot();
         Battle loaded = Battle.restore(checkpoint);
 
         assertEquals(2, loaded.getWave());
@@ -63,11 +63,12 @@ class SaveStateTest {
                 new UseItemPresenter(new ItemsViewModel()));
         useItem.execute(new UseItemInputData("Potion", 0));
         battle.next();
-        GameState checkpoint = battle.snapshot(TIME, 4, inventory);
+        BattleSnapshot checkpoint = battle.snapshot();
+        Map<String, Integer> quantities = inventory.snapshot();
 
         inventory.consume(potion);
         battle.defend();
-        assertEquals(1, checkpoint.inventory.get("Potion"));
+        assertEquals(1, quantities.get("Potion"));
         assertEquals(2, checkpoint.log.size());
         assertTrue(checkpoint.log.get(1).contains("Warrior uses Potion"));
         assertEquals(90, checkpoint.players.get(0).hp);
@@ -79,7 +80,7 @@ class SaveStateTest {
         Fighter slime = slime();
         Battle battle = new Battle(List.of(hero), List.of(slime));
         battle.attack(slime);
-        Battle restored = Battle.restore(battle.snapshot(TIME, 4, new Inventory()));
+        Battle restored = Battle.restore(battle.snapshot());
         restored.next();
         assertTrue(restored.isVictory());
         assertEquals(1, restored.getLog().stream().filter(line -> line.endsWith("Enemy party defeated!")).count());

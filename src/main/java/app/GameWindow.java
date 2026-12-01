@@ -2,9 +2,9 @@ package app;
 
 import data_access.GameAssets;
 import data_access.JsonGameSaveRepository;
-import entity.GameState;
 import interface_adapter.LoadGameController;
 import interface_adapter.SaveGameController;
+import use_case.save_load.GameState;
 import use_case.save_load.LoadGameInteractor;
 import use_case.save_load.SaveGameInteractor;
 import view.BattleView;
@@ -227,7 +227,7 @@ final class GameWindow extends JFrame {
                 try {
                     GameState state = get();
                     setBusy(true, "Viewing saved combat history.");
-                    showLog(state.log, "Saved Battle Log", "Saved " + state.savedAt);
+                    showLog(state.battle.log, "Saved Battle Log", "Saved " + state.savedAt);
                 } catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
                     prompt("Could not load the saved log", errorMessage(error), "Close");

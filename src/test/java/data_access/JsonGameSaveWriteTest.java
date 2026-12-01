@@ -4,10 +4,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import entity.Battle;
 import entity.Fighter;
-import entity.GameState;
 import entity.Inventory;
 import entity.PoisonEffect;
 import entity.Stat;
+import use_case.save_load.GameState;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -31,7 +31,8 @@ class JsonGameSaveWriteTest {
         enemy.addEffect(new PoisonEffect(10, 2));
         battle.defend();
         battle.next();
-        GameState checkpoint = battle.snapshot("2026-12-01T17:00:00Z", 19, inventory);
+        GameState checkpoint = new GameState("2026-12-01T17:00:00Z", 19, battle.snapshot(),
+                inventory.snapshot(), inventory.getUsedCount());
 
         inventory.consume(inventory.find("Potion"));
         hero.takeDamage(15);
@@ -48,7 +49,7 @@ class JsonGameSaveWriteTest {
         assertEquals(2, json.getAsJsonObject("inventory").get("Potion").getAsInt());
         assertEquals(100, json.getAsJsonArray("players").get(0).getAsJsonObject().get("hp").getAsInt());
         assertTrue(json.getAsJsonArray("log").get(1).getAsString().contains("Warrior is defending"));
-        assertEquals(5, checkpoint.players.get(0).boosts.get(Stat.ATTACK));
-        assertEquals(2, checkpoint.enemies.get(0).poison.get(0).turnsLeft);
+        assertEquals(5, checkpoint.battle.players.get(0).boosts.get(Stat.ATTACK));
+        assertEquals(2, checkpoint.battle.enemies.get(0).poison.get(0).turnsLeft);
     }
 }

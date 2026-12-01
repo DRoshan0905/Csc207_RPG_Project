@@ -1,8 +1,8 @@
 package interface_adapter;
 
 import entity.Battle;
-import entity.GameState;
 import entity.Inventory;
+import use_case.save_load.GameState;
 import use_case.save_load.SaveGameInteractor;
 
 import java.io.IOException;

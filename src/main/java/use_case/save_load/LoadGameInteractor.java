@@ -1,6 +1,5 @@
 package use_case.save_load;
 
-import entity.GameState;
 import java.io.IOException;
 
 public final class LoadGameInteractor {
