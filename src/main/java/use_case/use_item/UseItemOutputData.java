@@ -51,4 +51,8 @@ public class UseItemOutputData {
     public String getItemKind() {
         return itemKind;
     }
+
+    public String getMessage() {
+        return userName + " uses " + itemName + " on " + targetName + " (" + effect + ").";
+    }
 }

@@ -92,6 +92,19 @@ class EnemyDropsInteractorTest {
     }
 
     @Test
+    void continuingSkipsEarlierDeathsButCollectsNewDrops() {
+        slime.takeDamage(slime.maxHp);
+        EnemyDropsInteractor restored = new EnemyDropsInteractor(new FakeDataAccess(), presenter, rolls(0.1), true);
+        bat.takeDamage(bat.maxHp);
+
+        restored.execute();
+
+        assertEquals(2, inventory.count(potion));
+        assertEquals(1, presenter.output.getDrops().size());
+        assertEquals("Bat", presenter.output.getDrops().get(0).getEnemyName());
+    }
+
+    @Test
     void enemiesDefeatedTogetherEachRoll() {
         slime.takeDamage(slime.maxHp);
         bat.takeDamage(bat.maxHp);

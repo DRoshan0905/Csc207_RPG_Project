@@ -51,6 +51,7 @@ class UseItemInteractorWeakenTest {
         assertEquals("ATK 30 → 23", out.getEffect());
         assertTrue(out.isEnemyTarget());
         assertEquals(0, out.getTargetIndex());
+        assertEquals("Bowman uses Hex Orb on Bat (ATK 30 → 23).", dataAccess.logEntry);
 
         assertEquals(23, bat.getAttack());
         assertEquals(20, slime.getAttack());
@@ -116,6 +117,7 @@ class UseItemInteractorWeakenTest {
 
     private class FakeDataAccess implements ItemDataAccessInterface {
         boolean heroTurn = true;
+        String logEntry;
 
         @Override
         public Inventory getInventory() {
@@ -135,6 +137,11 @@ class UseItemInteractorWeakenTest {
         @Override
         public String getCurrentFighterName() {
             return hero.name;
+        }
+
+        @Override
+        public void recordItemUse(String message) {
+            logEntry = message;
         }
 
         @Override

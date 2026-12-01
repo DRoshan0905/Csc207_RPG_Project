@@ -27,6 +27,7 @@ class UseItemKindTest {
                 @Override public List<? extends ItemTarget> getEnemies() { return List.of(slime); }
                 @Override public String getCurrentFighterName() { return hero.name; }
                 @Override public boolean isHeroTurn() { return true; }
+                @Override public void recordItemUse(String message) { }
             },
             new UseItemOutputBoundary() {
                 @Override public void prepareSuccessView(UseItemOutputData data) { output = data; }

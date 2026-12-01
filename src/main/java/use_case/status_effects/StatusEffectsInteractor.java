@@ -34,6 +34,7 @@ public class StatusEffectsInteractor implements StatusEffectsInputBoundary {
             String result = current.startTurn();
             if (!result.isEmpty()) {
                 messages.add(result);
+                battle.recordEvent(result);
             }
 
             if (current.alive()) {
