@@ -29,6 +29,7 @@ import java.time.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -43,6 +44,17 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                     + "master/";
 
     private static final String ROOT = PACKS + "rpg-battle-system/";
+
+    /** Button name to icon path, for actions without an effect animation. */
+    static final Map<String, String> ACTION_ICONS = Map.of(
+            "Items", "medieval-fantasy/items/food-&-potion/potion.png#0");
+
+    /**
+     * Run uses a frame of the dash effect as its icon, the same way combat
+     * buttons use the first frame of their effect.
+     */
+    static final String RUN_ICON_EFFECT = "fx/14.gif";
+    static final int RUN_ICON_FRAME = 1;
 
     // Paths starting with this come from another pack.
     private static final String ITEM_PACK = "medieval-fantasy/";
@@ -184,6 +196,24 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                 );
             }
         });
+
+        ACTION_ICONS.forEach((action, path) -> {
+            // A missing icon should not prevent playing.
+            try {
+                game.actionIcons.put(action, icon(path));
+            } catch (Exception exception) {
+                System.err.println(
+                        "No icon for " + action
+                                + ": " + exception.getMessage()
+                );
+            }
+        });
+
+        try {
+            game.actionIcons.put("Run", gif(RUN_ICON_EFFECT).frames[RUN_ICON_FRAME]);
+        } catch (Exception exception) {
+            System.err.println("No icon for Run: " + exception.getMessage());
+        }
 
         game.heroAttackEffect = gif("fx/5.gif");
         game.enemyAttackEffect = gif("fx/6.gif");
