@@ -7,16 +7,19 @@ public class UseItemOutputData {
     private final String effect;
     private final boolean enemyTarget;
     private final int targetIndex;
+    private final String itemKind;
 
     public UseItemOutputData(String userName, String itemName,
                              String targetName, String effect,
-                             boolean enemyTarget, int targetIndex) {
+                             boolean enemyTarget, int targetIndex,
+                             String itemKind) {
         this.userName = userName;
         this.itemName = itemName;
         this.targetName = targetName;
         this.effect = effect;
         this.enemyTarget = enemyTarget;
         this.targetIndex = targetIndex;
+        this.itemKind = itemKind;
     }
 
     public String getUserName() {
@@ -42,6 +45,11 @@ public class UseItemOutputData {
 
     public int getTargetIndex() {
         return targetIndex;
+    }
+
+    /** The item's kind, such as "HEALING" or "WEAKEN", for picking an effect to show. */
+    public String getItemKind() {
+        return itemKind;
     }
 
     public String getMessage() {

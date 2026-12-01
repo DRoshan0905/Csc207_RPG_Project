@@ -3,6 +3,7 @@ package data_access;
 import entity.Battle;
 import entity.Fighter;
 import entity.GameState;
+import entity.ItemKind;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -46,6 +47,25 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                     + "master/";
 
     private static final String ROOT = PACKS + "rpg-battle-system/";
+
+    /** Button name to icon path, for actions without an effect animation. */
+    static final Map<String, String> ACTION_ICONS = Map.of(
+            "Items", "medieval-fantasy/items/food-&-potion/potion.png#0");
+
+    /**
+     * Run uses a frame of the dash effect as its icon, the same way combat
+     * buttons use the first frame of their effect.
+     */
+    static final String RUN_ICON_EFFECT = "fx/14.gif";
+
+    /** The effect shown on an item's target, by what the item does. */
+    static final Map<ItemKind, String> ITEM_EFFECTS = Map.of(
+            ItemKind.HEALING, "fx/7.gif",
+            ItemKind.REVIVE, "fx/12.gif",
+            ItemKind.BUFF, "fx/4.gif",
+            ItemKind.WEAKEN, "fx/13.gif",
+            ItemKind.STATUS_EFFECT, "fx/3.gif");
+    static final int RUN_ICON_FRAME = 1;
 
     // Paths starting with this come from another pack.
     private static final String ITEM_PACK = "medieval-fantasy/";
@@ -218,6 +238,33 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                         "No icon for " + name
                                 + ": " + exception.getMessage()
                 );
+            }
+        });
+
+        ACTION_ICONS.forEach((action, path) -> {
+            // A missing icon should not prevent playing.
+            try {
+                game.actionIcons.put(action, icon(path));
+            } catch (Exception exception) {
+                System.err.println(
+                        "No icon for " + action
+                                + ": " + exception.getMessage()
+                );
+            }
+        });
+
+        try {
+            game.actionIcons.put("Run", gif(RUN_ICON_EFFECT).frames[RUN_ICON_FRAME]);
+        } catch (Exception exception) {
+            System.err.println("No icon for Run: " + exception.getMessage());
+        }
+
+        ITEM_EFFECTS.forEach((kind, path) -> {
+            // A missing effect should not prevent playing.
+            try {
+                game.itemEffects.put(kind.name(), gif(path));
+            } catch (Exception exception) {
+                System.err.println("No effect for " + kind + ": " + exception.getMessage());
             }
         });
 

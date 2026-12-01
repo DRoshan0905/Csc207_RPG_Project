@@ -61,7 +61,8 @@ public class UseItemInteractor implements UseItemInputBoundary {
                 target.getName(),
                 effect,
                 item.getTargetSide() == TargetSide.ENEMY,
-                targetIndex);
+                targetIndex,
+                item.getKind().name());
         dataAccess.recordItemUse(output.getMessage());
         presenter.prepareSuccessView(output);
     }

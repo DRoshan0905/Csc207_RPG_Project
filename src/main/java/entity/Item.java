@@ -12,6 +12,9 @@ public interface Item {
 
     boolean canUse(ItemTarget target);
 
+    /** What kind of item this is, such as healing or weaken. */
+    ItemKind getKind();
+
     /** Applies the item and returns a short summary such as "+30 HP". */
     String use(ItemTarget target);
 }

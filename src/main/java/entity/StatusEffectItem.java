@@ -34,6 +34,11 @@ public class StatusEffectItem implements Item {
 
     /** Can't be stacked: the enemy must not already have this effect. */
     @Override
+    public ItemKind getKind() {
+        return ItemKind.STATUS_EFFECT;
+    }
+
+    @Override
     public boolean canUse(ItemTarget target) {
         return target.alive() && !target.hasEffect(effectFactory.get().getName());
     }

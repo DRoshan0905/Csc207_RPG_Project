@@ -163,6 +163,9 @@ public class BattleView extends JPanel {
     private long phaseStart;
     private Fighter defendingEffectTarget;
     private long defendingEffectStart;
+    private GameAssets.Clip itemEffect;
+    private Fighter itemEffectTarget;
+    private long itemEffectStart;
     private long readyAt;
     private long hitAt;
 
@@ -378,8 +381,10 @@ public class BattleView extends JPanel {
     private void setupTargetKeys() {
         bindTargetKey("LEFT", "previous-target", () -> moveTarget(-1));
         bindTargetKey("RIGHT", "next-target", () -> moveTarget(1));
-        bindTargetKey("ENTER", "confirm-target", this::confirmTarget);
-        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargeting);
+        bindTargetKey("UP", "previous-item", () -> moveItemHighlight(-1));
+        bindTargetKey("DOWN", "next-item", () -> moveItemHighlight(1));
+        bindTargetKey("ENTER", "confirm-target", this::confirmOrSelectItem);
+        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargetOrItem);
     }
 
     private void bindTargetKey(String key, String name, Runnable action) {
@@ -529,19 +534,12 @@ public class BattleView extends JPanel {
     }
 
     private void clickItems(Point point) {
+        if (itemMenu.clickArrow(point, dialogueBox())) {
+            return;
+        }
+
         if (itemMenu.select(point, dialogueBox())) {
-            List<Fighter> candidates = itemMenu.targetsEnemies()
-                    ? battle.enemies : battle.players;
-            TargetRule rule = (actor, candidate) -> {
-                int index = candidates.indexOf(candidate);
-                return index >= 0 && (itemMenu.targetsEnemies()
-                        ? itemMenu.canUseOnEnemy(index)
-                        : itemMenu.canUseOnHero(index));
-            };
-            beginTargeting(rule, candidates, chosen -> {
-                int index = candidates.indexOf(chosen);
-                if (index >= 0) itemMenu.useOn(index);
-            });
+            beginItemTargeting();
             return;
         }
 
@@ -552,7 +550,58 @@ public class BattleView extends JPanel {
         }
     }
 
+    /**
+     * Targets the selected item the same way attacks are targeted: through
+     * TargetSelection, with the item's rule from TargetRules.
+     */
+    private void beginItemTargeting() {
+        cancelTargeting();
+        List<Fighter> candidates = itemMenu.targetsEnemies()
+                ? battle.enemies : battle.players;
+        beginTargeting(TargetRules.item(itemMenu.targetsEnemies(), candidates, itemMenu::canUseAt),
+                candidates, chosen -> {
+                    int index = candidates.indexOf(chosen);
+                    if (index >= 0) itemMenu.useOn(index);
+                });
+        if (targetSelection != null && targetSelection.selected() == null) {
+            cancelTargeting();
+            itemMenu.clearSelection();
+            itemsViewModel.setMessage("Nobody can use that right now.");
+        }
+    }
+
+    /** Up/Down in the item list. Moving to another item cancels its targeting. */
+    private void moveItemHighlight(int direction) {
+        if (!canAct() || !itemMenu.isOpen()) return;
+        int before = itemMenu.highlightedIndex();
+        itemMenu.moveHighlight(direction);
+        if (itemMenu.highlightedIndex() != before) {
+            cancelTargeting();
+            itemsViewModel.setMessage("Choose an item.");
+        }
+    }
+
+    /** Enter confirms a target, or picks the highlighted item if none is being targeted. */
+    private void confirmOrSelectItem() {
+        if (targetSelection != null) {
+            confirmTarget();
+        } else if (canAct() && itemMenu.isOpen() && itemMenu.selectHighlighted()) {
+            beginItemTargeting();
+        }
+    }
+
+    /** Escape backs out one step: from choosing a target to choosing an item. */
+    private void cancelTargetOrItem() {
+        boolean wasTargeting = targetSelection != null;
+        cancelTargeting();
+        if (wasTargeting && itemMenu.hasSelection()) {
+            itemMenu.clearSelection();
+            itemsViewModel.setMessage("Choose an item.");
+        }
+    }
+
     private void itemUsed(int targetIndex) {
+        startItemEffect(targetIndex);
         // A revived hero should be drawn again.
         deaths.keySet().removeIf(Fighter::alive);
         viewModel.setMessage(itemsViewModel.getMessage());
@@ -1120,6 +1169,7 @@ public class BattleView extends JPanel {
         }
 
         drawDefendEffect(g);
+        drawItemEffect(g);
 
         if (popup != null) {
             popup.draw(g, targetBox(popupTarget));
@@ -1337,6 +1387,32 @@ public class BattleView extends JPanel {
                 System.currentTimeMillis() - phaseStart, false);
     }
 
+    /** Plays the effect for the item just used on its target, if one is loaded. */
+    private void startItemEffect(int targetIndex) {
+        List<Fighter> side = itemsViewModel.isLastTargetEnemy() ? battle.enemies : battle.players;
+        GameAssets.Clip clip = assets.itemEffects.get(itemsViewModel.getLastItemKind());
+        if (clip == null || targetIndex < 0 || targetIndex >= side.size()) {
+            itemEffect = null;
+            return;
+        }
+        itemEffect = clip;
+        itemEffectTarget = side.get(targetIndex);
+        itemEffectStart = System.currentTimeMillis();
+    }
+
+    private void drawItemEffect(Graphics2D g) {
+        if (itemEffect == null || itemEffectTarget == null) {
+            return;
+        }
+        long elapsed = System.currentTimeMillis() - itemEffectStart;
+        if (elapsed >= itemEffect.duration) {
+            itemEffect = null;
+            return;
+        }
+        Point point = position(itemEffectTarget);
+        itemEffect.draw(g, point.x, point.y - 15, 1.3, false, elapsed, false);
+    }
+
     private void drawDefendEffect(Graphics2D g) {
         if (defendingEffectTarget == null || assets.defendEffect == null) {
             return;
@@ -1352,25 +1428,34 @@ public class BattleView extends JPanel {
     }
 
     private void drawActionIcon(Graphics2D g, String actionName, Rectangle button) {
+        // Combat actions use the first frame of their effect; Items and Run use a static icon.
         GameAssets.Clip clip = actionEffect(actionName, battle.current());
-        if (clip == null || clip.frames.length == 0) {
+        BufferedImage frame = clip != null && clip.frames.length > 0
+                ? clip.frames[0]
+                : assets.actionIcons.get(actionName);
+        if (frame == null) {
             return;
         }
-        BufferedImage frame = clip.frames[0];
         Rectangle bounds = GameAssets.bounds(frame);
         if (bounds.width <= 1 || bounds.height <= 1) {
             return;
         }
-        int iconSize = 25;
-        double scale = Math.min(iconSize / (double) bounds.width,
-                iconSize / (double) bounds.height);
-        int width = Math.max(1, (int) (bounds.width * scale));
-        int height = Math.max(1, (int) (bounds.height * scale));
-        int x = button.x + 8 + (iconSize - width) / 2;
-        int y = button.y + (button.height - height) / 2;
-        g.drawImage(frame, x, y, x + width, y + height,
+        Rectangle icon = iconBox(button, bounds.width, bounds.height);
+        g.drawImage(frame, icon.x, icon.y, icon.x + icon.width, icon.y + icon.height,
                 bounds.x, bounds.y, bounds.x + bounds.width,
                 bounds.y + bounds.height, null);
+    }
+
+    static final int ACTION_ICON_SIZE = 25;
+
+    /** Where an icon of this size goes on a button: fitted into 25px and centred. */
+    static Rectangle iconBox(Rectangle button, int width, int height) {
+        double scale = Math.min(ACTION_ICON_SIZE / (double) width,
+                ACTION_ICON_SIZE / (double) height);
+        int w = Math.max(1, (int) (width * scale));
+        int h = Math.max(1, (int) (height * scale));
+        return new Rectangle(button.x + 8 + (ACTION_ICON_SIZE - w) / 2,
+                button.y + (button.height - h) / 2, w, h);
     }
 
     private void drawFighter(
@@ -1620,7 +1705,9 @@ public class BattleView extends JPanel {
                 (!battle.ended
                         && fighter
                         == battle.current())
-                        || itemMenu.canUseOnHero(index)
+                        || (itemMenu.hasSelection()
+                        && !itemMenu.targetsEnemies()
+                        && itemMenu.canUseAt(index))
 
                         ? ACCENT
                         : new Color(

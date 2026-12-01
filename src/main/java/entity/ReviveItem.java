@@ -18,6 +18,11 @@ public class ReviveItem implements Item {
     }
 
     @Override
+    public ItemKind getKind() {
+        return ItemKind.REVIVE;
+    }
+
+    @Override
     public boolean canUse(ItemTarget target) {
         return !target.alive();
     }

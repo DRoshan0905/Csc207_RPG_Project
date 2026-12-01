@@ -14,6 +14,7 @@ public class UseItemPresenter implements UseItemOutputBoundary {
     public void prepareSuccessView(UseItemOutputData outputData) {
         viewModel.setMessage(outputData.getMessage());
 
+        viewModel.setLastUse(outputData.getItemKind(), outputData.isEnemyTarget());
         viewModel.fireItemUsed(outputData.getTargetIndex());
     }
 
