@@ -48,6 +48,17 @@ class TurnSchedulerTest {
         assertTrue(scheduler.preview(5).isEmpty());
     }
 
+    @Test void defeatedTurnHolderAdvancesToVeryNextFighter() {
+        Fighter fast = fighter("fast", 20);
+        Fighter mid = fighter("mid", 10);
+        Fighter slow = fighter("slow", 5);
+        TurnScheduler scheduler = new TurnScheduler(Arrays.asList(fast, mid, slow), new SpeedTurnOrderPolicy());
+        fast.takeDamage(100);
+        assertSame(mid, scheduler.current());
+        scheduler.advance();
+        assertSame(mid, scheduler.current());
+    }
+
     @Test void emptyAndInvalidPreviewAreSafe() {
         TurnScheduler scheduler = new TurnScheduler(new ArrayList<>(), new SpeedTurnOrderPolicy());
         assertNull(scheduler.current());

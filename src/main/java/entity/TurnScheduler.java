@@ -18,12 +18,13 @@ public final class TurnScheduler {
         skipDefeated();
     }
 
+    /**
+     * The living fighter whose turn it is. Reading this does not move the turn pointer,
+     * so if the turn holder is defeated, {@link #advance()} moves to the very next fighter.
+     */
     public Fighter current() {
-        if (order.isEmpty()) {
-            return null;
-        }
-        skipDefeated();
-        return order.get(index).alive() ? order.get(index) : null;
+        int position = firstLivingFrom(index);
+        return position < 0 ? null : order.get(position);
     }
 
     public void advance() {
@@ -39,7 +40,7 @@ public final class TurnScheduler {
         if (amount <= 0 || order.isEmpty() || current() == null) {
             return result;
         }
-        int position = index;
+        int position = firstLivingFrom(index);
         while (result.size() < amount) {
             Fighter fighter = order.get(position);
             if (fighter.alive()) {
@@ -48,6 +49,16 @@ public final class TurnScheduler {
             position = (position + 1) % order.size();
         }
         return result;
+    }
+
+    private int firstLivingFrom(int start) {
+        for (int checked = 0; checked < order.size(); checked++) {
+            int position = (start + checked) % order.size();
+            if (order.get(position).alive()) {
+                return position;
+            }
+        }
+        return -1;
     }
 
     private void skipDefeated() {
