@@ -1,6 +1,6 @@
 package view;
 
-import data_access.GameAssets;
+import rendering.BattleArt;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.IdentityHashMap;
@@ -10,7 +10,7 @@ import java.util.Map;
 public final class TargetSilhouette {
     private final Map<BufferedImage, BufferedImage> masks = new IdentityHashMap<>();
 
-    public void draw(Graphics2D graphics, GameAssets.Clip clip, Point foot,
+    public void draw(Graphics2D graphics, BattleArt.Clip clip, Point foot,
                      double scale, boolean mirror, long time, boolean loop) {
         if (clip == null || scale <= 0) return;
         BufferedImage original = clip.frame(time, loop);

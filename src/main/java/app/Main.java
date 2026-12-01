@@ -12,6 +12,7 @@ import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.combat.BattleStateViewModel;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
 import interface_adapter.combat.CombatPresenter;
@@ -139,7 +140,8 @@ public class Main {
                          new BattleResultsPresenter(resultsViewModel), assets.itemsUsedAtStart));
 
         BattleView[] view = new BattleView[1];
-        view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
+        view[0] = new BattleView(assets.visuals(), new BattleStateViewModel(battle), controller, viewModel,
+                actions, itemMenu, itemsViewModel,
                 effectsController, effectsViewModel,
                 dropsController, dropsViewModel,
                 runController, runViewModel, nextTurnController,
