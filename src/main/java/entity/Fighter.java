@@ -90,6 +90,24 @@ public class Fighter implements ItemTarget {
                 attackBonus, defenseBonus, hpBonus, boosts, reductions, poison);
     }
 
+    static Fighter restore(GameState.FighterState state) {
+        Fighter fighter = new Fighter(state.name, state.player, state.maxHp, state.attack,
+                state.defense, state.speed, state.boss, state.assetId);
+        fighter.hp = state.hp;
+        fighter.guarding = state.guarding;
+        fighter.wavesCleared = state.wavesCleared;
+        fighter.finishingBlows = state.finishingBlows;
+        fighter.attackBonus = state.attackBonus;
+        fighter.defenseBonus = state.defenseBonus;
+        fighter.hpBonus = state.hpBonus;
+        fighter.boosts.putAll(state.boosts);
+        fighter.reductions.putAll(state.reductions);
+        for (GameState.PoisonState poison : state.poison) {
+            fighter.addEffect(new PoisonEffect(poison.percentOfMaxHp, poison.turnsLeft));
+        }
+        return fighter;
+    }
+
     @Override
     public boolean alive() {
         return hp > 0;

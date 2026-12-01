@@ -7,4 +7,5 @@ import java.io.IOException;
 public interface GameSaveRepository {
     boolean exists();
     void save(GameState state) throws IOException;
+    GameState load() throws IOException;
 }

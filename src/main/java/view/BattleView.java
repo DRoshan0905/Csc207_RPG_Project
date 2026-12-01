@@ -232,15 +232,21 @@ public class BattleView extends JPanel {
 
         for (Fighter fighter : battle.players) {
             cacheBody(fighter);
+            if (!fighter.alive()) {
+                deaths.put(fighter, 0L);
+            }
         }
 
         for (Fighter fighter : battle.enemies) {
             cacheBody(fighter);
+            if (!fighter.alive()) {
+                deaths.put(fighter, 0L);
+            }
         }
 
         String entrance = boss == null ? "An enemy group approaches!"
                 : boss.name + " blocks your path!";
-        viewModel.setMessage(entrance + "\n" + battle.prompt());
+        viewModel.setMessage(battle.ended ? battle.prompt() : entrance + "\n" + battle.prompt());
 
         readyAt = System.currentTimeMillis();
 

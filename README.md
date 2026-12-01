@@ -80,6 +80,9 @@ Steps
 7. Use **Save** or **Save & Exit** to write a checkpoint to `~/.rpg-project/save.json`.
    A save requested during an action waits for the turn to finish. **Battle Log** shows
    your combat history across waves.
+8. On the title screen, **Continue** restores the saved battle and **View Saved Log**
+   opens its combat history. Version 2 and 3 Superpowers saves are readable. Starting
+   a new game keeps the previous save until you confirm replacing it.
 
 Run the Maven build from the project root:
 mvn clean test
