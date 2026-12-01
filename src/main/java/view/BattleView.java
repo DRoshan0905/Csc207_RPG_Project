@@ -1351,25 +1351,34 @@ public class BattleView extends JPanel {
     }
 
     private void drawActionIcon(Graphics2D g, String actionName, Rectangle button) {
+        // Combat actions use the first frame of their effect; Items and Run use a static icon.
         GameAssets.Clip clip = actionEffect(actionName, battle.current());
-        if (clip == null || clip.frames.length == 0) {
+        BufferedImage frame = clip != null && clip.frames.length > 0
+                ? clip.frames[0]
+                : assets.actionIcons.get(actionName);
+        if (frame == null) {
             return;
         }
-        BufferedImage frame = clip.frames[0];
         Rectangle bounds = GameAssets.bounds(frame);
         if (bounds.width <= 1 || bounds.height <= 1) {
             return;
         }
-        int iconSize = 25;
-        double scale = Math.min(iconSize / (double) bounds.width,
-                iconSize / (double) bounds.height);
-        int width = Math.max(1, (int) (bounds.width * scale));
-        int height = Math.max(1, (int) (bounds.height * scale));
-        int x = button.x + 8 + (iconSize - width) / 2;
-        int y = button.y + (button.height - height) / 2;
-        g.drawImage(frame, x, y, x + width, y + height,
+        Rectangle icon = iconBox(button, bounds.width, bounds.height);
+        g.drawImage(frame, icon.x, icon.y, icon.x + icon.width, icon.y + icon.height,
                 bounds.x, bounds.y, bounds.x + bounds.width,
                 bounds.y + bounds.height, null);
+    }
+
+    static final int ACTION_ICON_SIZE = 25;
+
+    /** Where an icon of this size goes on a button: fitted into 25px and centred. */
+    static Rectangle iconBox(Rectangle button, int width, int height) {
+        double scale = Math.min(ACTION_ICON_SIZE / (double) width,
+                ACTION_ICON_SIZE / (double) height);
+        int w = Math.max(1, (int) (width * scale));
+        int h = Math.max(1, (int) (height * scale));
+        return new Rectangle(button.x + 8 + (ACTION_ICON_SIZE - w) / 2,
+                button.y + (button.height - h) / 2, w, h);
     }
 
     private void drawFighter(
