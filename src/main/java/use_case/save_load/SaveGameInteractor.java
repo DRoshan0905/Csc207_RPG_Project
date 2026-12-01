@@ -17,8 +17,8 @@ public final class SaveGameInteractor {
     }
 
     /** Call on the game thread while combat is paused at a completed action. */
-    public GameState capture(Battle battle, int backgroundId, Inventory inventory) {
-        return battle.snapshot(Instant.now(clock).toString(), backgroundId, inventory);
+    public GameState capture(Battle battle, int backgroundId, Inventory inventory, int itemsUsedAtStart) {
+        return battle.snapshot(Instant.now(clock).toString(), backgroundId, inventory, itemsUsedAtStart);
     }
 
     /** The detached snapshot can safely be written on a background thread. */

@@ -39,7 +39,7 @@ class BattleCheckpointTest {
         CountDownLatch ready = new CountDownLatch(1);
         try {
             SwingUtilities.invokeAndWait(() -> {
-                BattleView view = Main.createBattleView(assets, () -> {});
+                BattleView view = Main.createBattleView(assets, false, () -> {});
                 panel.set(view);
                 view.setSize(1080, 640);
                 click(view, 900, buttonY);

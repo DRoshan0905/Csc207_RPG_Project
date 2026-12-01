@@ -122,15 +122,16 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         for (int i = 0; i < ENEMY_FOLDERS.length; i++) {
             enemies.add(createFighter(ENEMY_NAMES[i], false, ENEMY_STATS[i], ENEMY_FOLDERS[i]));
         }
-        return loadBattle(new Battle(heroes, enemies), background, null);
+        return loadBattle(new Battle(heroes, enemies), background, null, 0);
     }
 
     @Override
     public GameAssets load(GameState state) throws Exception {
-        return loadBattle(Battle.restore(state), state.backgroundId, state.inventory);
+        return loadBattle(Battle.restore(state), state.backgroundId, state.inventory, state.itemsUsed);
     }
 
-    private GameAssets loadBattle(Battle battle, int background, Map<String, Integer> inventory) throws Exception {
+    private GameAssets loadBattle(Battle battle, int background, Map<String, Integer> inventory,
+                                  int itemsUsed) throws Exception {
         if (battle.players.size() > HERO_FOLDERS.length || battle.enemies.size() > ENEMY_FOLDERS.length) {
             throw new IOException("The saved encounter has too many fighters.");
         }
@@ -149,8 +150,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         game.backgroundId = background;
         ItemCatalog catalog = new ItemCatalog();
         game.inventory = catalog.getInventory();
+        game.dropTables = new DropTableCatalog(catalog);
         if (inventory != null) {
-            game.inventory.restore(inventory);
+            game.inventory.restore(inventory, itemsUsed);
         }
 
         game.background = image("backgrounds/" + background + ".png");

@@ -1,8 +1,13 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.StringJoiner;
 
 public class Fighter implements ItemTarget {
 
@@ -27,6 +32,16 @@ public class Fighter implements ItemTarget {
     private enum Buff {
         ATTACK, DEFENSE, HP
     }
+
+    // How much each stat has been raised by items.
+    private final Map<Stat, Integer> boosts =
+            new EnumMap<>(Stat.class);
+
+    // Active status effects, in the order they were applied.
+    private final List<StatusEffect> effects = new ArrayList<>();
+
+    private final Map<Stat, Integer> reductions =
+            new EnumMap<>(Stat.class);
 
     public Fighter(
             String name,
@@ -63,9 +78,16 @@ public class Fighter implements ItemTarget {
     }
 
     GameState.FighterState snapshot(String id) {
+        List<GameState.PoisonState> poison = new ArrayList<>();
+        for (StatusEffect effect : effects) {
+            if (!(effect instanceof PoisonEffect)) {
+                throw new IllegalStateException("Cannot save status effect: " + effect.getName());
+            }
+            poison.add(((PoisonEffect) effect).snapshot());
+        }
         return new GameState.FighterState(id, assetId, name, player, maxHp, hp, attack,
-                defense, speed, guarding, boss, wavesCleared, finishingBlows,
-                attackBonus, defenseBonus, hpBonus);
+                defense, speed, alive() && guarding, boss, wavesCleared, finishingBlows,
+                attackBonus, defenseBonus, hpBonus, boosts, reductions, poison);
     }
 
     static Fighter restore(GameState.FighterState state) {
@@ -78,6 +100,11 @@ public class Fighter implements ItemTarget {
         fighter.attackBonus = state.attackBonus;
         fighter.defenseBonus = state.defenseBonus;
         fighter.hpBonus = state.hpBonus;
+        fighter.boosts.putAll(state.boosts);
+        fighter.reductions.putAll(state.reductions);
+        for (GameState.PoisonState poison : state.poison) {
+            fighter.addEffect(new PoisonEffect(poison.percentOfMaxHp, poison.turnsLeft));
+        }
         return fighter;
     }
 
@@ -99,14 +126,6 @@ public class Fighter implements ItemTarget {
     @Override
     public int getMaxHp() {
         return maxHp + 5 * wavesCleared + hpBonus;
-    }
-
-    public int getAttack() {
-        return attack + wavesCleared + attackBonus;
-    }
-
-    public int getDefense() {
-        return defense + wavesCleared + defenseBonus;
     }
 
     public int getFinishingBlows() {
@@ -158,6 +177,93 @@ public class Fighter implements ItemTarget {
     @Override
     public void restoreHp(int amount) {
         hp = Math.min(getMaxHp(), hp + amount);
+    }
+
+    @Override
+    public int getStat(Stat stat) {
+        return getBaseStat(stat)
+                + boosts.getOrDefault(stat, 0)
+                - reductions.getOrDefault(stat, 0);
+    }
+
+    @Override
+    public int getBaseStat(Stat stat) {
+        // Includes wave scaling and finishing-blow buffs, but not item effects.
+        return stat == Stat.ATTACK
+                ? attack + wavesCleared + attackBonus
+                : defense + wavesCleared + defenseBonus;
+    }
+
+    @Override
+    public void lowerStat(Stat stat, int amount) {
+        reductions.merge(stat, amount, Integer::sum);
+    }
+
+    @Override
+    public int getBoost(Stat stat) {
+        return boosts.getOrDefault(stat, 0);
+    }
+
+    @Override
+    public void raiseStat(Stat stat, int amount) {
+        boosts.merge(stat, amount, Integer::sum);
+    }
+
+    /** Attack after item effects. Use this in damage formulas. */
+    public int getAttack() {
+        return getStat(Stat.ATTACK);
+    }
+
+    /** Defense after item effects. Use this in damage formulas. */
+    public int getDefense() {
+        return getStat(Stat.DEFENSE);
+    }
+
+    @Override
+    public void addEffect(StatusEffect effect) {
+        effects.add(effect);
+    }
+
+    @Override
+    public boolean hasEffect(String name) {
+        return effects.stream().anyMatch(e -> e.getName().equals(name));
+    }
+
+    public List<StatusEffect> getEffects() {
+        return Collections.unmodifiableList(effects);
+    }
+
+    /**
+     * Applies every active effect at the start of this fighter's turn and
+     * removes the ones that have run out. Returns what happened, or "".
+     */
+    public String startTurn() {
+        StringJoiner messages = new StringJoiner("\n");
+        Iterator<StatusEffect> it = effects.iterator();
+
+        while (it.hasNext() && alive()) {
+            StatusEffect effect = it.next();
+            messages.add(effect.onTurnStart(this));
+            if (effect.isExpired()) {
+                it.remove();
+            }
+        }
+
+        if (!alive()) {
+            effects.clear();
+        }
+
+        return messages.toString();
+    }
+
+    /** True if an item has lowered this stat. */
+    public boolean isWeakened(Stat stat) {
+        return reductions.getOrDefault(stat, 0) > 0;
+    }
+
+    /** True if an item has raised this stat. */
+    public boolean isBuffed(Stat stat) {
+        return boosts.getOrDefault(stat, 0) > 0;
     }
 
     public void takeDamage(int damage) {

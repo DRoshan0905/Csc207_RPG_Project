@@ -9,7 +9,7 @@ Project Description
 Domain
 A Java Swing turn-based role-playing game (RPG) battle application. A party of five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
-The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing and revival items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
+The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
 
 Team Member	MVP Use Case
@@ -32,8 +32,16 @@ HealingItem
 Restores an eligible target's HP.
 ReviveItem
 Revives an eligible defeated target.
+BuffItem
+Raises a hero's ATK or DEF for the rest of the battle (Power Tonic ATK +25%, Iron Skin DEF +30%). Uses stack, up to +50% of the base value; buffed stats show in green with ↑ on the hero's card.
+WeakenItem
+Lowers an enemy's ATK or DEF for the rest of the battle. Uses stack, but a stat never drops below half of its base value.
+StatusEffect / PoisonEffect / StatusEffectItem
+Effects that last several turns. Poison Vial poisons an enemy for 3 turns, dealing 8% of its max HP at the start of each of its turns; active effects and turns left show under the enemy (e.g. "Poison 2"). New effects implement StatusEffect without changing Battle.
 ItemTarget
 Interface for entities that can be targeted by an item.
+Stat / TargetSide
+The stats items can change (ATK, DEF) and which side an item is used on (heroes or enemies).
 API Usage
 API / Asset Source: Sparklin Labs — Superpowers Asset Packs (GitHub-hosted files)
 
@@ -52,11 +60,11 @@ The project organizes code into the following packages:
 src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
-├── use_case/            # Combat and item application logic
-├── interface_adapter/   # Item controllers, presenters, view models
-├── data_access/         # Asset loading, caching, item catalog
+├── use_case/            # Combat, item and run application logic
+├── interface_adapter/   # Combat, item, run, results, drop and status-effect controllers, presenters, view models
+├── data_access/         # Asset loading, caching, item catalog, drop tables
 └── view/                # Swing interface and battle rendering
-The application is being refined toward Clean Architecture and SOLID principles. The existing Combat.Presenter still directly references BattleViewModel, and BattleView still advances battle state; these dependencies are candidates for refactoring rather than claims of full architectural compliance.
+The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). BattleView still advances battle state; that dependency is a candidate for refactoring rather than a claim of full architectural compliance.
 How to Run
 Requirements
 - JDK 11 or newer
@@ -66,16 +74,17 @@ Steps
 1. Clone this repository and open the project in IntelliJ IDEA.
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
-4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, or Items to open the inventory.
-5. After a victory, click **Next Wave**. Your party and remaining items carry forward. A defeat ends the run.
-6. Use **Save** or **Save & Exit** to keep your progress. A save requested during an
-   attack waits for the turn to finish. On the next launch, **Continue** restores the
-   saved wave, party, turn order, and inventory. **Battle Log** shows combat events
-   across waves, and **View Saved Log** is available from the title screen.
+4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
+5. When a battle ends, a results screen shows victory, defeat or escape, with turns taken, items used, heroes standing and enemies defeated. After a victory, click **Next Wave** to continue; your party and remaining items carry forward. **Play Again** starts a new run from wave 1, and **Quit** closes the game.
+6. Defeated enemies may drop an item (for example "Slime dropped a Potion!"), which goes straight into the party's inventory and carries over between waves. Each enemy type has its own drop table in `DropTableCatalog`, and bosses always drop a Super Potion or Revive.
+7. Use **Save** or **Save & Exit** to keep your progress. A save requested during an
+   attack waits for the turn to finish. **Continue** restores the saved battle,
+   including its turn order, inventory, and active effects. **Battle Log** shows
+   events across waves, and **View Saved Log** is available from the title screen.
 
-The game stores one local save at `~/.rpg-project/save.json`. Continue also supports
-version 2 saves from the earlier Superpowers build. Starting a new game preserves the
-previous save until you confirm replacing it.
+The game stores one local save at `~/.rpg-project/save.json`. Continue supports
+version 2 and 3 saves from earlier Superpowers builds. Starting a new game preserves
+the previous save until you confirm replacing it.
 
 Run the Maven build from the project root:
 mvn clean test
@@ -85,5 +94,4 @@ Notes
 - The game chooses a random battle background unless the background constant is changed.
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
-- A separate Run action is not established as an implemented use case in the inspected code.
 - New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.

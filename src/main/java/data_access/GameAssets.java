@@ -21,6 +21,10 @@ public class GameAssets {
     public final Map<Fighter, Art> art = new HashMap<>();
 
     public Inventory inventory;
+    public int itemsUsedAtStart;
+
+    /** What each enemy can drop when defeated. */
+    public DropTableCatalog dropTables;
 
     // Icons by item name.
     public final Map<String, BufferedImage> icons = new HashMap<>();
@@ -37,6 +41,7 @@ public class GameAssets {
         art.putAll(nextArt);
         battle = next;
         inventory = previous.inventory;
+        itemsUsedAtStart = inventory.getUsedCount();
     }
 
     public static class Art {

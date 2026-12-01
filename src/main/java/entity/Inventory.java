@@ -8,9 +8,23 @@ import java.util.Map;
 /** Tracks how many of each item the party has. */
 public class Inventory {
     private final Map<Item, Integer> counts = new LinkedHashMap<>();
+    private int usedCount;
 
+    /**
+     * Adds items. An item with the same name as one already held stacks with it,
+     * so drops and items from a new wave join the party's existing stacks.
+     */
     public void add(Item item, int quantity) {
-        counts.merge(item, quantity, Integer::sum);
+        Item key = item;
+
+        for (Item held : counts.keySet()) {
+            if (held.getName().equals(item.getName())) {
+                key = held;
+                break;
+            }
+        }
+
+        counts.merge(key, quantity, Integer::sum);
     }
 
     public int count(Item item) {
@@ -24,11 +38,17 @@ public class Inventory {
     }
 
     public void restore(Map<String, Integer> quantities) {
+        restore(quantities, 0);
+    }
+
+    public void restore(Map<String, Integer> quantities, int itemsUsed) {
         if (!snapshot().keySet().containsAll(quantities.keySet())
-                || quantities.values().stream().anyMatch(quantity -> quantity == null || quantity < 0)) {
+                || quantities.values().stream().anyMatch(quantity -> quantity == null || quantity < 0)
+                || itemsUsed < 0) {
             throw new IllegalArgumentException("Invalid saved inventory");
         }
         counts.replaceAll((item, count) -> quantities.getOrDefault(item.getName(), 0));
+        usedCount = itemsUsed;
     }
 
     /** Items with at least one left, in the order they were added. */
@@ -61,5 +81,11 @@ public class Inventory {
         }
 
         counts.merge(item, -1, Integer::sum);
+        usedCount++;
+    }
+
+    /** How many items have been used from this inventory in total. */
+    public int getUsedCount() {
+        return usedCount;
     }
 }

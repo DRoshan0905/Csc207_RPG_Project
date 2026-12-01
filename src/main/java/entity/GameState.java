@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 public final class GameState {
-    public static final int FORMAT_VERSION = 3;
+    public static final int FORMAT_VERSION = 4;
 
     public final int formatVersion;
     public final String savedAt;
@@ -19,13 +19,17 @@ public final class GameState {
     public final List<String> turnOrder;
     public final int cursor;
     public final boolean ended;
-    public final int turnNumber;
+    public final boolean escaped;
+    public final int turnsTaken;
+    public final boolean lastTurnCounted;
     public final List<String> log;
     public final Map<String, Integer> inventory;
+    public final int itemsUsed;
 
     public GameState(String savedAt, int backgroundId, int wave, List<FighterState> players,
                      List<FighterState> enemies, List<String> turnOrder, int cursor, boolean ended,
-                     int turnNumber, List<String> log, Map<String, Integer> inventory) {
+                     boolean escaped, int turnsTaken, boolean lastTurnCounted,
+                     List<String> log, Map<String, Integer> inventory, int itemsUsed) {
         this.formatVersion = FORMAT_VERSION;
         this.savedAt = savedAt;
         this.backgroundId = backgroundId;
@@ -35,16 +39,19 @@ public final class GameState {
         this.turnOrder = List.copyOf(turnOrder);
         this.cursor = cursor;
         this.ended = ended;
-        this.turnNumber = turnNumber;
+        this.escaped = escaped;
+        this.turnsTaken = turnsTaken;
+        this.lastTurnCounted = lastTurnCounted;
         this.log = List.copyOf(log);
         this.inventory = Map.copyOf(inventory);
+        this.itemsUsed = itemsUsed;
         validate();
     }
 
     public void validate() {
         Instant.parse(savedAt);
         require(formatVersion == FORMAT_VERSION && backgroundId >= 1 && backgroundId <= 24
-                && wave >= 1 && turnNumber >= 1, "Invalid save version, background, wave, or turn");
+                && wave >= 1 && turnsTaken >= 0 && itemsUsed >= 0, "Invalid save version, background, wave, or turn");
         require(!players.isEmpty() && !enemies.isEmpty(), "A battle needs both teams");
         require(players.stream().allMatch(fighter -> fighter.player && !fighter.boss)
                 && enemies.stream().noneMatch(fighter -> fighter.player), "Invalid fighter team");
@@ -60,7 +67,9 @@ public final class GameState {
                 && cursor >= 0 && cursor < turnOrder.size(), "Invalid saved turn order");
         boolean finished = players.stream().noneMatch(fighter -> fighter.hp > 0)
                 || enemies.stream().noneMatch(fighter -> fighter.hp > 0);
-        require(ended == finished && (ended || roster.get(turnOrder.get(cursor)).hp > 0),
+        require(ended == (finished || escaped) && (!escaped || !finished)
+                        && (!lastTurnCounted || (ended && turnsTaken > 0))
+                        && (ended || roster.get(turnOrder.get(cursor)).hp > 0),
                 "Invalid saved battle outcome");
         require(log.stream().allMatch(message -> message != null && !message.isBlank()), "Invalid combat log");
         inventory.forEach((item, quantity) ->
@@ -90,10 +99,14 @@ public final class GameState {
         public final int attackBonus;
         public final int defenseBonus;
         public final int hpBonus;
+        public final Map<Stat, Integer> boosts;
+        public final Map<Stat, Integer> reductions;
+        public final List<PoisonState> poison;
 
         public FighterState(String id, String assetId, String name, boolean player, int maxHp, int hp,
                      int attack, int defense, int speed, boolean guarding, boolean boss,
-                     int wavesCleared, int finishingBlows, int attackBonus, int defenseBonus, int hpBonus) {
+                     int wavesCleared, int finishingBlows, int attackBonus, int defenseBonus, int hpBonus,
+                     Map<Stat, Integer> boosts, Map<Stat, Integer> reductions, List<PoisonState> poison) {
             this.id = id;
             this.assetId = assetId;
             this.name = name;
@@ -110,6 +123,9 @@ public final class GameState {
             this.attackBonus = attackBonus;
             this.defenseBonus = defenseBonus;
             this.hpBonus = hpBonus;
+            this.boosts = Map.copyOf(boosts);
+            this.reductions = Map.copyOf(reductions);
+            this.poison = List.copyOf(poison);
         }
 
         private void validate(int wave) {
@@ -125,6 +141,25 @@ public final class GameState {
                     && hpBonus >= 0 && hpBonus <= 6 && hpBonus % 3 == 0, "Invalid fighter progression");
             require(player || (wavesCleared == 0 && finishingBlows == 0
                     && attackBonus == 0 && defenseBonus == 0 && hpBonus == 0), "Invalid enemy progression");
+            for (Stat stat : Stat.values()) {
+                long base = (stat == Stat.ATTACK ? (long) attack + attackBonus : (long) defense + defenseBonus)
+                        + wavesCleared;
+                int boost = boosts.getOrDefault(stat, 0);
+                int reduction = reductions.getOrDefault(stat, 0);
+                require(boost >= 0 && reduction >= 0 && base + boost <= Integer.MAX_VALUE
+                        && reduction <= base, "Invalid item stat changes");
+            }
+        }
+    }
+
+    public static final class PoisonState {
+        public final int percentOfMaxHp;
+        public final int turnsLeft;
+
+        public PoisonState(int percentOfMaxHp, int turnsLeft) {
+            require(percentOfMaxHp > 0 && percentOfMaxHp <= 100 && turnsLeft > 0, "Invalid poison effect");
+            this.percentOfMaxHp = percentOfMaxHp;
+            this.turnsLeft = turnsLeft;
         }
     }
 }

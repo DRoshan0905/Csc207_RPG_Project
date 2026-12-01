@@ -7,7 +7,11 @@ import data_access.JsonGameSaveRepository;
 import entity.Battle;
 import entity.GameState;
 import interface_adapter.SaveLoadController;
+import interface_adapter.battle_results.BattleResultsController;
+import interface_adapter.battle_results.BattleResultsPresenter;
+import interface_adapter.battle_results.BattleResultsViewModel;
 import use_case.WaveProgression;
+import use_case.battle_results.BattleResultsInteractor;
 import use_case.save_load.LoadGameInteractor;
 import use_case.save_load.SaveGameInteractor;
 
@@ -15,14 +19,17 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 import view.BattleView;
+import view.BattleResultsView;
 
 public final class GameWindow extends JFrame {
+    private static final int RESULTS_DELAY_MS = 1400;
     private final SaveLoadController controller;
     private final JPanel content = new JPanel(new BorderLayout());
     private final JLabel status = new JLabel("Choose New Game or Continue.");
@@ -32,7 +39,6 @@ public final class GameWindow extends JFrame {
     private final JButton save = GameWindowStyle.button("Save", true);
     private final JButton saveAndExit = GameWindowStyle.button("Save & Exit", false);
     private final JButton battleLog = GameWindowStyle.button("Battle Log", false);
-    private final JButton nextWave = GameWindowStyle.button("Next Wave", false);
     private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
     private final GameDataAccessInterface dataAccess = new GameDataAccessObject();
     private GameAssets assets;
@@ -59,14 +65,12 @@ public final class GameWindow extends JFrame {
         save.addActionListener(event -> requestSave(false));
         saveAndExit.addActionListener(event -> requestSave(true));
         battleLog.addActionListener(event -> showBattleLog());
-        nextWave.addActionListener(event -> loadNextWave());
         content.setBackground(GameWindowStyle.BACKGROUND);
         toolbar.setBackground(GameWindowStyle.BACKGROUND);
         toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, GameWindowStyle.BORDER));
         toolbar.add(save);
         toolbar.add(saveAndExit);
         toolbar.add(battleLog);
-        toolbar.add(nextWave);
         status.setForeground(GameWindowStyle.MUTED);
         status.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, GameWindowStyle.BORDER),
@@ -107,7 +111,6 @@ public final class GameWindow extends JFrame {
         save.setEnabled(!busy && view != null);
         saveAndExit.setEnabled(!busy && view != null);
         battleLog.setEnabled(!busy && view != null);
-        nextWave.setEnabled(!busy && view != null && view.canAdvanceWave());
     }
 
     private void setBusy(boolean value, String message) {
@@ -117,6 +120,9 @@ public final class GameWindow extends JFrame {
     }
 
     private void loadBattle(boolean continuing) {
+        if (busy) {
+            return;
+        }
         setBusy(true, continuing ? "Loading saved battle and assets..." : "Loading characters and animations...");
         background(() -> continuing ? dataAccess.load(controller.load()) : dataAccess.load(), loaded -> {
             ownsSave = continuing;
@@ -127,18 +133,55 @@ public final class GameWindow extends JFrame {
 
     private void showBattle(GameAssets loaded, boolean saved) {
         assets = loaded;
-        view = Main.createBattleView(assets, this::updateControls);
+        view = Main.createBattleView(loaded, saved, () -> scheduleResults(loaded, view));
         if (saved) {
             view.markSaved();
         }
-        Component previous = ((BorderLayout) content.getLayout()).getLayoutComponent(BorderLayout.CENTER);
-        content.remove(previous);
-        content.add(view, BorderLayout.CENTER);
         if (toolbar.getParent() == null) {
             content.add(toolbar, BorderLayout.NORTH);
         }
+        showCenter(view);
+        if (loaded.battle.ended) {
+            showResults(loaded, view);
+        }
+    }
+
+    private void showCenter(JComponent panel) {
+        Component previous = ((BorderLayout) content.getLayout()).getLayoutComponent(BorderLayout.CENTER);
+        content.remove(previous);
+        content.add(panel, BorderLayout.CENTER);
         content.revalidate();
         content.repaint();
+    }
+
+    private void scheduleResults(GameAssets completed, BattleView finished) {
+        Timer delay = new Timer(RESULTS_DELAY_MS, event -> {
+            if (isDisplayable() && assets == completed && view == finished) {
+                showResults(completed, finished);
+            }
+        });
+        delay.setRepeats(false);
+        delay.start();
+    }
+
+    private void showResults(GameAssets completed, BattleView finished) {
+        if (finished.getWidth() == 0 || finished.getHeight() == 0) {
+            finished.setSize(finished.getPreferredSize());
+        }
+        BufferedImage backdrop = new BufferedImage(
+                finished.getWidth(), finished.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = backdrop.createGraphics();
+        finished.paint(graphics);
+        graphics.dispose();
+
+        BattleResultsViewModel resultsModel = new BattleResultsViewModel();
+        BattleResultsController results = new BattleResultsController(new BattleResultsInteractor(
+                completed.battle, completed.inventory, new BattleResultsPresenter(resultsModel),
+                completed.itemsUsedAtStart));
+        BattleResultsView panel = new BattleResultsView(resultsModel, backdrop,
+                this::loadNextWave, () -> loadBattle(false), this::requestExit);
+        results.showResults();
+        showCenter(panel);
     }
 
     private void loadNextWave() {
@@ -173,7 +216,7 @@ public final class GameWindow extends JFrame {
         }
         final GameState snapshot;
         try {
-            snapshot = controller.capture(assets.battle, assets.backgroundId, assets.inventory);
+            snapshot = controller.capture(assets.battle, assets.backgroundId, assets.inventory, assets.itemsUsedAtStart);
         } catch (RuntimeException error) {
             fail("Could not capture the battle", error);
             return;

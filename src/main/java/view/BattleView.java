@@ -3,8 +3,22 @@ package view;
 import data_access.GameAssets;
 import entity.Battle;
 import entity.Fighter;
+import entity.Stat;
+import entity.StatusEffect;
+import interface_adapter.combat.BattleViewModel;
+import interface_adapter.combat.CombatController;
+import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.run.RunController;
+import interface_adapter.run.RunViewModel;
+import interface_adapter.status_effects.StatusEffectsController;
+import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
+import use_case.targeting.TargetSelection;
+import use_case.targeting.TargetRule;
+import use_case.targeting.TargetRules;
+import java.util.function.Consumer;
 
 import javax.swing.*;
 import java.awt.*;
@@ -68,6 +82,8 @@ public class BattleView extends JPanel {
     private static final Color TEXT =
             new Color(239, 248, 255);
 
+    private static final Color BUFFED = new Color(120, 230, 140);
+
     private static final Color ACCENT =
             new Color(105, 217, 242);
 
@@ -88,12 +104,21 @@ public class BattleView extends JPanel {
     private final Battle battle;
     private final Fighter boss;
 
-    private final Combat.Controller combatController;
+    private final CombatController combatController;
     private final BattleViewModel viewModel;
-    private final Runnable onVictory;
+    private final Runnable onBattleEnded;
+    private boolean endReported;
+    private final StatusEffectsController effectsController;
+    private final StatusEffectsViewModel effectsViewModel;
+    private final EnemyDropsController dropsController;
+    private final EnemyDropsViewModel dropsViewModel;
+    private final RunController runController;
 
     private final Map<String, Combat.Action> actions;
 
+    private TargetSelection targetSelection;
+    private Consumer<Fighter> targetConfirmation;
+    private final TargetSilhouette targetSilhouette = new TargetSilhouette();
     private boolean choosing;
     private boolean hitApplied;
 
@@ -101,6 +126,7 @@ public class BattleView extends JPanel {
     private int pressed = -1;
 
     private static final String ITEMS = "Items";
+    private static final String RUN = "Run";
 
     // Combat actions followed by the Items button.
     private final List<String> buttons;
@@ -108,6 +134,7 @@ public class BattleView extends JPanel {
     private final ItemMenuView itemMenu;
     private final ItemsViewModel itemsViewModel;
     private final TurnMarker turnMarker = new TurnMarker();
+    private final TurnOrderTracker turnOrderTracker = new TurnOrderTracker();
 
     private Fighter popupTarget;
     private DamagePopup popup;
@@ -146,12 +173,18 @@ public class BattleView extends JPanel {
 
     public BattleView(
             GameAssets assets,
-            Combat.Controller combatController,
+            CombatController combatController,
             BattleViewModel viewModel,
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
-            Runnable onVictory) {
+            StatusEffectsController effectsController,
+            StatusEffectsViewModel effectsViewModel,
+            EnemyDropsController dropsController,
+            EnemyDropsViewModel dropsViewModel,
+            RunController runController,
+            RunViewModel runViewModel,
+            Runnable onBattleEnded) {
 
         this.assets = assets;
         this.battle = assets.battle;
@@ -162,10 +195,16 @@ public class BattleView extends JPanel {
         this.animationProvider = new AssetAnimationProvider(assets);
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
-        this.onVictory = onVictory;
+        this.onBattleEnded = onBattleEnded;
+        this.effectsController = effectsController;
+        this.effectsViewModel = effectsViewModel;
+        this.dropsController = dropsController;
+        this.dropsViewModel = dropsViewModel;
+        this.runController = runController;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
+        this.buttons.add(RUN);
 
         this.hover = new float[buttons.size()];
 
@@ -173,10 +212,19 @@ public class BattleView extends JPanel {
                 e -> itemUsed((int) e.getNewValue())
         );
 
+        runViewModel.addPropertyChangeListener(e -> {
+            if (RunViewModel.RUN_ATTEMPTED.equals(e.getPropertyName())) {
+                runAttempted((boolean) e.getNewValue(), runViewModel.getMessage());
+            } else {
+                viewModel.setMessage(runViewModel.getMessage());
+            }
+        });
+
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
         setBackground(new Color(10, 24, 34));
 
         setupInput();
+        setupTargetKeys();
 
         for (Fighter fighter : battle.players) {
             cacheBody(fighter);
@@ -242,11 +290,13 @@ public class BattleView extends JPanel {
             @Override
             public void mouseMoved(MouseEvent e) {
                 mouse = e.getPoint();
+                hoverTarget(mouse);
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
                 mouse = e.getPoint();
+                hoverTarget(mouse);
             }
 
             @Override
@@ -275,10 +325,76 @@ public class BattleView extends JPanel {
             public void mouseReleased(MouseEvent e) {
                 pressed = -1;
             }
+
+            @Override
+            public void mouseWheelMoved(MouseWheelEvent e) {
+                if (itemMenu.isOpen()) {
+                    itemMenu.scroll(e.getWheelRotation());
+                }
+            }
         };
 
         addMouseListener(input);
         addMouseMotionListener(input);
+        addMouseWheelListener(input);
+    }
+
+    /** Reusable entry point for actions or items. No combat-specific rules are hardcoded here. */
+    public void beginTargeting(TargetRule rule, List<Fighter> candidates,
+                               Consumer<Fighter> onConfirm) {
+        if (!canAct()) return;
+        targetSelection = new TargetSelection(battle.current(), candidates, rule);
+        targetConfirmation = java.util.Objects.requireNonNull(onConfirm);
+        target = targetSelection.selected();
+        choosing = target != null;
+    }
+
+    private void cancelTargeting() {
+        targetSelection = null;
+        targetConfirmation = null;
+        choosing = false;
+        target = null;
+    }
+
+    private void confirmTarget() {
+        if (!canAct() || targetSelection == null) return;
+        Fighter chosen = targetSelection.selected();
+        Consumer<Fighter> confirmation = targetConfirmation;
+        if (chosen == null || confirmation == null) return;
+        cancelTargeting();
+        confirmation.accept(chosen);
+    }
+
+    private void hoverTarget(Point point) {
+        if (targetSelection == null) return;
+        Fighter fighter = enemyAt(point);
+        if (fighter == null) fighter = heroAt(point);
+        if (fighter != null && targetSelection.choose(fighter)) {
+            target = fighter;
+            repaint();
+        }
+    }
+
+    private void setupTargetKeys() {
+        bindTargetKey("LEFT", "previous-target", () -> moveTarget(-1));
+        bindTargetKey("RIGHT", "next-target", () -> moveTarget(1));
+        bindTargetKey("ENTER", "confirm-target", this::confirmTarget);
+        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargeting);
+    }
+
+    private void bindTargetKey(String key, String name, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                action.run();
+                repaint();
+            }
+        });
+    }
+
+    private void moveTarget(int direction) {
+        if (!canAct() || targetSelection == null) return;
+        target = targetSelection.move(direction);
     }
 
     private boolean canAct() {
@@ -326,7 +442,9 @@ public class BattleView extends JPanel {
                 || (itemMenu.isOpen()
                 && itemMenu.contains(mouse, dialogueBox()))
                 || (itemMenu.hasSelection()
-                && heroAt(mouse) != null));
+                && (itemMenu.targetsEnemies()
+                ? enemyAt(mouse)
+                : heroAt(mouse)) != null));
 
         setCursor(
                 Cursor.getPredefinedCursor(
@@ -350,97 +468,93 @@ public class BattleView extends JPanel {
         }
 
         if (action >= 0) {
-            boolean wasOpen = itemMenu.isOpen();
-
-            choosing = false;
-            itemMenu.close();
-
-            String actionName =
-                    buttons.get(action);
-
-            if (actionName.equals("Attack")
-                    || actionName.equals("Skill")) {
-
-                activeAction = actionName;
-
-                if (target != null && target.alive()) {
-                    startAttack(target, actionName);
-
+            String actionName = buttons.get(action);
+            if (actionName.equals("Attack") || actionName.equals("Skill")) {
+                itemMenu.close();
+                if (targetSelection != null && actionName.equals(activeAction)) {
+                    confirmTarget();
                 } else {
-                    choosing = true;
-
-                    viewModel.setMessage(
-                            battle.current().name
-                                    + ": click an enemy to "
-                                    + actionName.toLowerCase()
-                                    + "."
-                    );
+                    activeAction = actionName;
+                    beginTargeting(TargetRules.livingEnemies(), battle.enemies,
+                            chosen -> startAttack(chosen, actionName));
+                    viewModel.setMessage("Select a target for " + actionName
+                            + " (Left/Right, mouse, Enter to confirm).");
                 }
-
             } else if (actionName.equals("Defend")) {
-
-                target = null;
-
-                combatController.execute(
-                        actions.get("Defend"),
-                        null
-                );
-
-                defendingEffectTarget = battle.current();
-                defendingEffectStart = System.currentTimeMillis();
-                finishTurn();
-
+                itemMenu.close();
+                if (targetSelection != null && activeAction.equals("Defend")) {
+                    confirmTarget();
+                } else {
+                    activeAction = "Defend";
+                    beginTargeting(TargetRules.self(), battle.players, chosen -> {
+                        combatController.execute(actions.get("Defend"), chosen);
+                        defendingEffectTarget = chosen;
+                        defendingEffectStart = System.currentTimeMillis();
+                        finishTurn();
+                    });
+                    viewModel.setMessage("Defend with " + battle.current().name
+                            + "? Press Defend again or Enter to confirm.");
+                }
+            } else if (actionName.equals(RUN)) {
+                cancelTargeting();
+                itemMenu.close();
+                runController.execute();
             } else if (actionName.equals(ITEMS)) {
-
-                target = null;
-
-                if (wasOpen) {
+                cancelTargeting();
+                if (itemMenu.isOpen()) {
+                    itemMenu.close();
                     viewModel.setMessage(battle.prompt());
                 } else {
                     itemMenu.open();
                 }
             }
+            return;
+        }
 
+        if (targetSelection != null) {
+            Fighter selected = enemyAt(point);
+            if (selected == null) selected = heroAt(point);
+            if (selected != null && targetSelection.choose(selected)) {
+                target = selected;
+                confirmTarget();
+            }
             return;
         }
 
         Fighter selected = enemyAt(point);
-
         if (selected != null) {
             target = selected;
-
-            if (choosing) {
-                startAttack(
-                        selected,
-                        activeAction
-                );
-
-            } else {
-                itemMenu.close();
-
-                viewModel.setMessage(
-                        "Target: "
-                                + target.name
-                                + ". Choose an action."
-                );
-            }
+            viewModel.setMessage("Target: " + selected.name + ". Choose an action.");
         }
     }
 
     private void clickItems(Point point) {
         if (itemMenu.select(point, dialogueBox())) {
+            List<Fighter> candidates = itemMenu.targetsEnemies()
+                    ? battle.enemies : battle.players;
+            TargetRule rule = (actor, candidate) -> {
+                int index = candidates.indexOf(candidate);
+                return index >= 0 && (itemMenu.targetsEnemies()
+                        ? itemMenu.canUseOnEnemy(index)
+                        : itemMenu.canUseOnHero(index));
+            };
+            beginTargeting(rule, candidates, chosen -> {
+                int index = candidates.indexOf(chosen);
+                if (index >= 0) itemMenu.useOn(index);
+            });
             return;
         }
 
-        Fighter hero = heroAt(point);
-
-        if (hero != null) {
-            itemMenu.useOn(battle.players.indexOf(hero));
+        Fighter selected = itemMenu.targetsEnemies() ? enemyAt(point) : heroAt(point);
+        if (targetSelection != null && selected != null && targetSelection.choose(selected)) {
+            target = selected;
+            confirmTarget();
         }
     }
 
-    private void itemUsed(int heroIndex) {
-        deaths.remove(battle.players.get(heroIndex));
+    private void itemUsed(int targetIndex) {
+        // A revived hero should be drawn again.
+        deaths.keySet().removeIf(Fighter::alive);
         viewModel.setMessage(itemsViewModel.getMessage());
         finishTurn();
     }
@@ -549,7 +663,7 @@ public class BattleView extends JPanel {
         victim = chosen;
         target = chosen;
 
-        choosing = false;
+        cancelTargeting();
         itemMenu.close();
         hitApplied = false;
 
@@ -687,30 +801,80 @@ public class BattleView extends JPanel {
         );
     }
 
+    private void runAttempted(boolean escaped, String message) {
+        changedSinceSave = true;
+        battle.recordEvent(message);
+        if (escaped) {
+            target = null;
+            choosing = false;
+            itemMenu.close();
+            viewModel.setMessage(message);
+            battle.next(); // counts the escaping turn
+            reportBattleEnded();
+            return;
+        }
+
+        // A failed attempt uses up the hero's turn.
+        viewModel.setMessage(message);
+        finishTurn();
+    }
+
     private void finishTurn() {
 
         changedSinceSave = true;
+        // Defeated enemies may drop items before the next turn starts.
+        dropsController.collectDrops();
+        String drops = dropsViewModel.getMessage();
+        if (!drops.isEmpty()) {
+            battle.recordEvent(drops);
+        }
+
         battle.next();
 
-        target = null;
-        choosing = false;
+        // Status effects such as poison act as the next turn starts.
+        effectsController.startTurn();
+        String effects = effectsViewModel.getMessage();
+        // Start the death animation for anything an effect defeated.
+        for (Fighter enemy : battle.enemies) {
+            if (!enemy.alive()) {
+                deaths.putIfAbsent(enemy, System.currentTimeMillis());
+            }
+        }
+        // Enemies defeated by an effect drop items straight away too.
+        dropsController.collectDrops();
+        String poisonDrops = dropsViewModel.getMessage();
+        if (!poisonDrops.isEmpty()) {
+            battle.recordEvent(poisonDrops);
+        }
+
+        cancelTargeting();
         itemMenu.close();
 
         viewModel.setMessage(
                 viewModel.getMessage()
+                        + (drops.isEmpty() ? "" : "\n" + drops)
+                        + (effects.isEmpty() ? "" : "\n" + effects)
+                        + (poisonDrops.isEmpty() ? "" : "\n" + poisonDrops)
                         + "\n"
                         + battle.prompt()
         );
 
         readyAt =
                 System.currentTimeMillis();
-        if (battle.isVictory()) {
-            onVictory.run();
-        }
+        // Victory or defeat: report it once so the results screen can open.
+        reportBattleEnded();
         if (checkpointAction != null) {
             Runnable action = checkpointAction;
             checkpointAction = null;
             atCheckpoint(action);
+        }
+    }
+
+    // Victory, defeat or escape: report it once so the results screen can open.
+    private void reportBattleEnded() {
+        if (battle.ended && !endReported) {
+            endReported = true;
+            onBattleEnded.run();
         }
     }
 
@@ -962,7 +1126,7 @@ public class BattleView extends JPanel {
             popup.draw(g, targetBox(popupTarget));
         }
 
-        drawTracker(g);
+        turnOrderTracker.draw(g, battle.preview(5), assets.art, getWidth(), System.currentTimeMillis() - openedAt);
 
         for (int i = 0;
              i < battle.players.size();
@@ -984,7 +1148,7 @@ public class BattleView extends JPanel {
             drawCombatEffect(g);
         }
 
-        drawTracker(g);
+        turnOrderTracker.draw(g, battle.preview(5), assets.art, getWidth(), System.currentTimeMillis() - openedAt);
 
         Rectangle dialogue =
                 dialogueBox();
@@ -1310,34 +1474,6 @@ public class BattleView extends JPanel {
             );
         }
 
-        if (canAct()
-                && fighter.alive()
-                && !fighter.player
-                && (
-                fighter == target
-                        || choosing
-                        || fighter
-                        == enemyAt(mouse)
-        )) {
-
-            g.setColor(ACCENT);
-
-            g.setStroke(
-                    new BasicStroke(
-                            fighter == target
-                                    ? 3
-                                    : 1
-                    )
-            );
-
-            g.drawOval(
-                    point.x - 43,
-                    point.y - 9,
-                    86,
-                    22
-            );
-        }
-
         if (fighter == victim
                 && hitAt > 0
                 && now - hitAt < 300) {
@@ -1351,6 +1487,10 @@ public class BattleView extends JPanel {
         double scale =
                 spriteHeight(fighter)
                         / art.idle.bodyHeight;
+
+        if (canAct() && targetSelection != null && fighter == targetSelection.selected()) {
+            targetSilhouette.draw(g, clip, point, scale, mirror, time, loop);
+        }
 
         clip.draw(
                 g,
@@ -1400,109 +1540,66 @@ public class BattleView extends JPanel {
                     bossFighter ? 8 : 5,
                     fighter
             );
+
+            drawDebuffs(g, fighter, point);
         }
 
         g.dispose();
     }
 
-    //TURN TRACKER
+    // Shows "ATK\u2193 DEF\u2193" under a monster that items have weakened,
+    // and its status effects with turns left, such as "Poison 2".
+    private void drawDebuffs(
+            Graphics2D g,
+            Fighter fighter,
+            Point point) {
 
-    private void drawTracker(
-            Graphics2D g) {
+        StringBuilder stats = new StringBuilder();
 
-        text(
-                g,
-                "TURN ORDER",
-                24,
-                58,
-                12,
-                TEXT
-        );
+        for (Stat stat : Stat.values()) {
+            if (fighter.isWeakened(stat)) {
+                if (stats.length() > 0) {
+                    stats.append(' ');
+                }
 
-        List<Fighter> next =
-                battle.preview(5);
-
-        int width =
-                Math.min(
-                        145,
-                        (int) (
-                                getWidth()
-                                        * .72
-                                        / 5
-                        )
-                );
-
-        for (int i = 0;
-             i < next.size();
-             i++) {
-
-            Fighter fighter =
-                    next.get(i);
-
-            Rectangle rectangle =
-                    new Rectangle(
-                            24
-                                    + i
-                                    * (width + 6),
-                            68,
-                            width,
-                            75
-                    );
-
-            panel(
-                    g,
-                    rectangle,
-                    fighter.player
-                            ? ACCENT
-                            : ENEMY
-            );
-
-            GameAssets.Art art =
-                    assets.art.get(fighter);
-
-            art.idle.draw(
-                    g,
-                    rectangle.x + 25,
-                    rectangle.y + 47,
-                    34.0
-                            / art.idle.bodyHeight,
-                    art.mirror,
-                    System.currentTimeMillis()
-                            - openedAt,
-                    true
-            );
-
-            text(
-                    g,
-                    i == 0
-                            ? "NOW"
-                            : "+" + i,
-                    rectangle.x + 53,
-                    rectangle.y + 22,
-                    13,
-                    fighter.player
-                            ? ACCENT
-                            : ENEMY
-            );
-
-            text(
-                    g,
-                    "SPD " + fighter.speed,
-                    rectangle.x + 53,
-                    rectangle.y + 41,
-                    11,
-                    TEXT
-            );
-
-            text(
-                    g,
-                    fighter.name,
-                    rectangle.x + 8,
-                    rectangle.y + 65,
-                    12,
-                    TEXT
-            );
+                stats.append(stat.label()).append('\u2193');
+            }
         }
+
+        StringBuilder effects = new StringBuilder();
+
+        for (StatusEffect effect : fighter.getEffects()) {
+            if (effects.length() > 0) {
+                effects.append("  ");
+            }
+
+            effects.append(effect.getName()).append(' ').append(effect.getTurnsLeft());
+        }
+
+        int y = point.y + 52;
+
+        if (stats.length() > 0) {
+            centeredLabel(g, stats.toString(), point.x, y, new Color(196, 140, 255));
+            y += 14;
+        }
+
+        if (effects.length() > 0) {
+            centeredLabel(g, effects.toString(), point.x, y, new Color(140, 230, 110));
+        }
+    }
+
+    // A small label on a dark pill so it stays readable on any background.
+    private void centeredLabel(Graphics2D g, String label, int centerX, int y, Color color) {
+        int width =
+                g.getFontMetrics(
+                                new Font("Dialog", Font.BOLD, 11)
+                        )
+                        .stringWidth(label);
+
+        g.setColor(new Color(8, 18, 26, 190));
+        g.fillRoundRect(centerX - width / 2 - 5, y - 11, width + 10, 15, 8, 8);
+
+        text(g, label, centerX - width / 2, y, 11, color);
     }
 
     //PLAYER CARDS
@@ -1524,7 +1621,7 @@ public class BattleView extends JPanel {
                 (!battle.ended
                         && fighter
                         == battle.current())
-                        || itemMenu.canUseOn(index)
+                        || itemMenu.canUseOnHero(index)
 
                         ? ACCENT
                         : new Color(
@@ -1604,18 +1701,9 @@ public class BattleView extends JPanel {
                 TEXT
         );
 
-        text(
-                g,
-                "ATK "
-                        + fighter.getAttack()
-                        + "  DEF "
-                        + fighter.getDefense(),
-
-                rectangle.x + 9,
-                rectangle.y + 100,
-                10,
-                TEXT
-        );
+        // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
+        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + 100);
+        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + 100);
 
         text(
                 g,
@@ -1695,6 +1783,16 @@ public class BattleView extends JPanel {
                 rectangle.width,
                 rectangle.height
         );
+    }
+
+    // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
+    private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
+        boolean buffed = fighter.isBuffed(stat);
+        String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
+
+        text(g, label, x, y, 10, buffed ? BUFFED : TEXT);
+
+        return x + g.getFontMetrics(new Font("Dialog", Font.BOLD, 10)).stringWidth(label);
     }
 
     private void text(

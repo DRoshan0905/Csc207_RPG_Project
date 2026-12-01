@@ -7,6 +7,8 @@ import entity.Battle;
 import entity.Fighter;
 import entity.GameState;
 import entity.Inventory;
+import entity.PoisonEffect;
+import entity.Stat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,9 +37,16 @@ class JsonGameSaveRepositoryTest {
 
         GameState loaded = repository.load();
         assertEquals(gson.toJsonTree(state), gson.toJsonTree(loaded));
-        assertEquals("Slime", Battle.restore(loaded).current().name);
+        Battle battle = Battle.restore(loaded);
+        assertEquals("Slime", battle.current().name);
+        assertEquals(1, battle.getTurnsTaken());
+        assertEquals(35, battle.players.get(0).getAttack());
+        assertEquals(5, battle.current().getDefense());
+        assertEquals(2, battle.current().getEffects().get(0).getTurnsLeft());
+        assertTrue(battle.current().startTurn().contains("5 poison damage"));
         Inventory restored = new ItemCatalog().getInventory();
-        restored.restore(loaded.inventory);
+        restored.restore(loaded.inventory, loaded.itemsUsed);
+        assertEquals(2, restored.getUsedCount());
         assertEquals(2, restored.count(restored.find("Potion")));
         assertNull(restored.find("Revive"));
         assertThrows(UnsupportedOperationException.class, () -> loaded.log.clear());
@@ -45,7 +54,7 @@ class JsonGameSaveRepositoryTest {
 
     @Test
     void versionTwoSuperpowersSaveLoadsWithoutModifyingTheOriginalFile() throws Exception {
-        JsonObject json = gson.toJsonTree(checkpoint()).getAsJsonObject();
+        JsonObject json = versionThree();
         json.addProperty("formatVersion", 2);
         json.remove("wave");
         for (String side : List.of("players", "enemies")) {
@@ -75,6 +84,37 @@ class JsonGameSaveRepositoryTest {
         assertEquals(List.of("Wave 1, turn 1: Warrior braces for the next hit."), loaded.log);
         assertTrue(Battle.restore(loaded).players.get(0).guarding);
         assertEquals(json.toString(), Files.readString(path));
+    }
+
+    @Test
+    void versionThreeSaveKeepsItsTurnAndInventory() throws Exception {
+        JsonObject json = versionThree();
+        Path path = directory.resolve("save.json");
+        Files.writeString(path, json.toString());
+        GameState loaded = new JsonGameSaveRepository(path).load();
+        Battle battle = Battle.restore(loaded);
+        assertEquals(1, battle.getTurnsTaken());
+        assertEquals("Slime", battle.current().name);
+        assertTrue(battle.current().getEffects().isEmpty());
+        assertEquals(2, loaded.inventory.get("Potion"));
+        assertEquals(json.toString(), Files.readString(path));
+    }
+
+    @Test
+    void escapeRestoresAsACompletedBattleWithBothTeamsAlive() throws Exception {
+        Battle battle = Battle.restore(checkpoint());
+        battle.escape();
+        battle.next();
+        JsonGameSaveRepository repository = new JsonGameSaveRepository(directory.resolve("save.json"));
+        repository.save(battle.snapshot(TIME, 19, new Inventory()));
+
+        Battle restored = Battle.restore(repository.load());
+        restored.next();
+        assertTrue(restored.isEscaped());
+        assertFalse(restored.isVictory());
+        assertNull(restored.current());
+        assertEquals("The party escaped!", restored.prompt());
+        assertEquals(2, restored.getTurnsTaken());
     }
 
     @ParameterizedTest
@@ -115,8 +155,29 @@ class JsonGameSaveRepositoryTest {
         Inventory inventory = new ItemCatalog().getInventory();
         inventory.consume(inventory.find("Potion"));
         inventory.consume(inventory.find("Revive"));
+        warrior.raiseStat(Stat.ATTACK, 5);
+        slime.lowerStat(Stat.DEFENSE, 3);
+        slime.addEffect(new PoisonEffect(10, 2));
         battle.defend();
         battle.next();
         return battle.snapshot(TIME, 19, inventory);
+    }
+
+    private JsonObject versionThree() {
+        JsonObject json = gson.toJsonTree(checkpoint()).getAsJsonObject();
+        json.addProperty("formatVersion", 3);
+        json.addProperty("turnNumber", 2);
+        for (String field : List.of("escaped", "turnsTaken", "lastTurnCounted", "itemsUsed")) {
+            json.remove(field);
+        }
+        for (String side : List.of("players", "enemies")) {
+            json.getAsJsonArray(side).forEach(entry -> {
+                JsonObject fighter = entry.getAsJsonObject();
+                for (String field : List.of("boosts", "reductions", "poison")) {
+                    fighter.remove(field);
+                }
+            });
+        }
+        return json;
     }
 }

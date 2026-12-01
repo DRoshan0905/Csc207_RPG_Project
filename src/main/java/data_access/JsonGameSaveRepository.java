@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.Strictness;
 import entity.GameState;
+import entity.Stat;
 import use_case.save_load.GameSaveRepository;
 
 import java.io.IOException;
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,6 +76,10 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
             int version = number(json, "formatVersion");
             if (version == 2) {
                 upgradeVersionTwo(json);
+                version = 3;
+            }
+            if (version == 3) {
+                upgradeVersionThree(json);
             } else if (version != GameState.FORMAT_VERSION) {
                 throw new IOException("This save format is unsupported. The existing file has been kept.");
             }
@@ -85,7 +91,6 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
     }
 
     private void upgradeVersionTwo(JsonObject json) {
-        json.addProperty("formatVersion", GameState.FORMAT_VERSION);
         json.addProperty("wave", 1);
         for (String side : new String[]{"players", "enemies"}) {
             for (JsonElement element : array(json, side)) {
@@ -112,14 +117,33 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
         json.add("inventory", counts);
     }
 
+    private void upgradeVersionThree(JsonObject json) {
+        int turnNumber = number(json, "turnNumber");
+        require(turnNumber >= 1, "Invalid saved turn number");
+        boolean ended = bool(json, "ended");
+        json.addProperty("escaped", false);
+        json.addProperty("turnsTaken", ended ? turnNumber : turnNumber - 1);
+        json.addProperty("lastTurnCounted", ended);
+        json.addProperty("itemsUsed", 0);
+        for (String side : new String[]{"players", "enemies"}) {
+            for (JsonElement element : array(json, side)) {
+                JsonObject fighter = element.getAsJsonObject();
+                fighter.add("boosts", new JsonObject());
+                fighter.add("reductions", new JsonObject());
+                fighter.add("poison", new JsonArray());
+            }
+        }
+    }
+
     private GameState decode(JsonObject json) {
         JsonObject inventory = json.getAsJsonObject("inventory");
         Map<String, Integer> counts = new LinkedHashMap<>();
         inventory.keySet().forEach(name -> counts.put(name, number(inventory, name)));
         return new GameState(string(json, "savedAt"), number(json, "backgroundId"), number(json, "wave"),
                 fighters(json, "players"), fighters(json, "enemies"), stringList(json, "turnOrder"),
-                number(json, "cursor"), bool(json, "ended"), number(json, "turnNumber"),
-                stringList(json, "log"), counts);
+                number(json, "cursor"), bool(json, "ended"), bool(json, "escaped"),
+                number(json, "turnsTaken"), bool(json, "lastTurnCounted"), stringList(json, "log"),
+                counts, number(json, "itemsUsed"));
     }
 
     private List<GameState.FighterState> fighters(JsonObject json, String key) {
@@ -131,7 +155,24 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
                     number(fighter, "hp"), number(fighter, "attack"), number(fighter, "defense"),
                     number(fighter, "speed"), bool(fighter, "guarding"), bool(fighter, "boss"),
                     number(fighter, "wavesCleared"), number(fighter, "finishingBlows"),
-                    number(fighter, "attackBonus"), number(fighter, "defenseBonus"), number(fighter, "hpBonus")));
+                    number(fighter, "attackBonus"), number(fighter, "defenseBonus"), number(fighter, "hpBonus"),
+                    statChanges(fighter, "boosts"), statChanges(fighter, "reductions"), poison(fighter)));
+        }
+        return result;
+    }
+
+    private Map<Stat, Integer> statChanges(JsonObject fighter, String key) {
+        JsonObject changes = fighter.getAsJsonObject(key);
+        Map<Stat, Integer> result = new EnumMap<>(Stat.class);
+        changes.keySet().forEach(stat -> result.put(Stat.valueOf(stat), number(changes, stat)));
+        return result;
+    }
+
+    private List<GameState.PoisonState> poison(JsonObject fighter) {
+        List<GameState.PoisonState> result = new ArrayList<>();
+        for (JsonElement element : array(fighter, "poison")) {
+            JsonObject effect = element.getAsJsonObject();
+            result.add(new GameState.PoisonState(number(effect, "percentOfMaxHp"), number(effect, "turnsLeft")));
         }
         return result;
     }

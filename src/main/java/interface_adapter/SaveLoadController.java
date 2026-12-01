@@ -21,8 +21,8 @@ public final class SaveLoadController {
         return load.hasSave();
     }
 
-    public GameState capture(Battle battle, int backgroundId, Inventory inventory) {
-        return save.capture(battle, backgroundId, inventory);
+    public GameState capture(Battle battle, int backgroundId, Inventory inventory, int itemsUsedAtStart) {
+        return save.capture(battle, backgroundId, inventory, itemsUsedAtStart);
     }
 
     public void save(GameState state) throws IOException {
