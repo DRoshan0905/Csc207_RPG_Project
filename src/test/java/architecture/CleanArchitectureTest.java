@@ -141,6 +141,15 @@ class CleanArchitectureTest {
         assertTrue(bad.isEmpty(), "views must go through a controller to change the battle: " + bad);
     }
 
+    @Test
+    void itemTargetingUsesTheSharedTargetRules() throws IOException {
+        String view = new String(Files.readAllBytes(SRC.resolve("view").resolve("BattleView.java")));
+        assertTrue(view.contains("TargetRules.item("),
+                "items should be targeted with TargetRules.item, like attacks use TargetRules");
+        assertTrue(!view.matches("(?s).*TargetRule\\s+\\w+\\s*=\\s*\\(.*"),
+                "the view should not build its own targeting rule");
+    }
+
     // ---------------------------------------------------------------- wiring
 
     @Test

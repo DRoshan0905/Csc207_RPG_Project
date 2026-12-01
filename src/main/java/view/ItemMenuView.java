@@ -10,13 +10,18 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;
 
-/** The item list shown in the bottom-left box. */
+/**
+ * The item list shown in the bottom-left box. Rows can be picked with the mouse
+ * or with Up/Down and Enter; the ▲/▼ buttons on the right scroll the list.
+ */
 public class ItemMenuView {
-    private static final int MAX_ROWS = 3;
+    static final int MAX_ROWS = 3;
+    private static final int ARROW_SIZE = 22;
 
     private static final Color TEXT = new Color(239, 248, 255);
     private static final Color ACCENT = new Color(105, 217, 242);
     private static final Color MUTED = new Color(150, 180, 195);
+    private static final Color DISABLED = new Color(150, 180, 195, 70);
 
     private final ItemsViewModel viewModel;
     private final ViewItemsController viewItems;
@@ -25,6 +30,9 @@ public class ItemMenuView {
 
     private boolean open;
     private ItemRow selected;
+
+    // Row picked with the keyboard; Enter selects it.
+    private int highlighted;
 
     // Index of the first visible row when there are more than MAX_ROWS.
     private int scroll;
@@ -46,18 +54,56 @@ public class ItemMenuView {
     public void open() {
         open = true;
         selected = null;
+        highlighted = 0;
         scroll = 0;
         viewItems.execute();
     }
 
     /** Scrolls the list by whole rows; positive moves down. */
     public void scroll(int rows) {
-        int last = Math.max(0, viewModel.getRows().size() - MAX_ROWS);
-        scroll = Math.max(0, Math.min(last, scroll + rows));
+        scroll = Math.max(0, Math.min(lastScroll(), scroll + rows));
+        // Keep the keyboard highlight on a visible row.
+        highlighted = Math.max(scroll, Math.min(scroll + MAX_ROWS - 1, highlighted));
+    }
+
+    /**
+     * Moves the keyboard highlight by one row (negative is up) and scrolls so it
+     * stays visible. Picking a different row drops the current selection.
+     */
+    public void moveHighlight(int direction) {
+        int size = viewModel.getRows().size();
+        if (!open || size == 0) {
+            return;
+        }
+        int next = Math.max(0, Math.min(size - 1, highlighted + Integer.signum(direction)));
+        if (next != highlighted) {
+            selected = null;
+        }
+        highlighted = next;
+        if (highlighted < scroll) {
+            scroll = highlighted;
+        } else if (highlighted >= scroll + MAX_ROWS) {
+            scroll = highlighted - MAX_ROWS + 1;
+        }
+    }
+
+    /** Selects the highlighted row. Returns false if the list is empty. */
+    public boolean selectHighlighted() {
+        List<ItemRow> rows = viewModel.getRows();
+        if (!open || rows.isEmpty()) {
+            return false;
+        }
+        choose(rows.get(Math.min(highlighted, rows.size() - 1)));
+        return true;
     }
 
     public void close() {
         open = false;
+        selected = null;
+    }
+
+    /** Drops the chosen item but keeps the list open. */
+    public void clearSelection() {
         selected = null;
     }
 
@@ -70,16 +116,9 @@ public class ItemMenuView {
         return selected != null && selected.targetsEnemies();
     }
 
-    public boolean canUseOnHero(int heroIndex) {
-        return selected != null
-                && !selected.targetsEnemies()
-                && selected.canUseOn(heroIndex);
-    }
-
-    public boolean canUseOnEnemy(int enemyIndex) {
-        return selected != null
-                && selected.targetsEnemies()
-                && selected.canUseOn(enemyIndex);
+    /** Whether the selected item works on this position of its target side. */
+    public boolean canUseAt(int targetIndex) {
+        return selected != null && selected.canUseOn(targetIndex);
     }
 
     /** Uses the selected item on this position of its target side. */
@@ -90,23 +129,49 @@ public class ItemMenuView {
     }
 
     public boolean contains(Point point, Rectangle box) {
-        return rowAt(point, box) != null;
+        return rowAt(point, box) >= 0 || arrowAt(point, box) != 0;
     }
 
     /** Selects the clicked item. Returns false if none was clicked. */
     public boolean select(Point point, Rectangle box) {
-        ItemRow row = rowAt(point, box);
+        int index = rowAt(point, box);
 
-        if (row == null) {
+        if (index < 0) {
             return false;
         }
 
+        highlighted = index;
+        choose(viewModel.getRows().get(index));
+        return true;
+    }
+
+    /** Scrolls if a ▲/▼ button was clicked. Returns false otherwise. */
+    public boolean clickArrow(Point point, Rectangle box) {
+        int direction = arrowAt(point, box);
+        if (direction == 0) {
+            return false;
+        }
+        scroll(direction);
+        return true;
+    }
+
+    int highlightedIndex() {
+        return highlighted;
+    }
+
+    int firstVisibleRow() {
+        return scroll;
+    }
+
+    String selectedName() {
+        return selected == null ? null : selected.getName();
+    }
+
+    private void choose(ItemRow row) {
         selected = row;
         viewModel.setMessage(
-                (row.targetsEnemies() ? "Click an enemy" : "Click a hero")
-                        + " to use " + row.getName() + ".");
-
-        return true;
+                (row.targetsEnemies() ? "Pick an enemy" : "Pick a hero")
+                        + " for " + row.getName() + ": Left/Right, Enter.");
     }
 
     public void draw(Graphics2D graphics, Rectangle box, Point mouse) {
@@ -117,21 +182,31 @@ public class ItemMenuView {
                 box.x + 12, box.y + 20, 13, ACCENT);
 
         for (int i = 0; i < visibleRows(); i++) {
-            drawRow(g, viewModel.getRows().get(scroll + i),
+            int index = scroll + i;
+            drawRow(g, viewModel.getRows().get(index), index,
                     rowBox(box, i), mouse);
         }
 
-        drawScrollHint(g, box);
+        if (scrollable()) {
+            drawArrow(g, upArrow(box), true, scroll > 0, mouse);
+            drawArrow(g, downArrow(box), false, scroll < lastScroll(), mouse);
+        }
 
         g.dispose();
     }
 
-    private void drawRow(Graphics2D g, ItemRow row,
+    private void drawRow(Graphics2D g, ItemRow row, int index,
                          Rectangle r, Point mouse) {
-        if (row == selected || r.contains(mouse)) {
+        boolean chosen = row == selected;
+        boolean keyboard = index == highlighted;
+        if (chosen || keyboard || r.contains(mouse)) {
             g.setColor(new Color(
-                    105, 217, 242, row == selected ? 75 : 35));
+                    105, 217, 242, chosen ? 75 : keyboard ? 50 : 35));
             g.fillRoundRect(r.x, r.y, r.width, r.height, 6, 6);
+        }
+        if (keyboard) {
+            g.setColor(ACCENT);
+            g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 6, 6);
         }
 
         BufferedImage icon = icons.get(row.getName());
@@ -153,32 +228,56 @@ public class ItemMenuView {
                 r.x + r.width - 32, r.y + 20, 14, ACCENT);
     }
 
-    // Arrows in the top-right corner when rows are hidden above or below.
-    private void drawScrollHint(Graphics2D g, Rectangle box) {
-        boolean above = scroll > 0;
-        boolean below =
-                scroll + MAX_ROWS < viewModel.getRows().size();
-
-        if (!above && !below) {
-            return;
+    private void drawArrow(Graphics2D g, Rectangle r, boolean up,
+                           boolean enabled, Point mouse) {
+        if (enabled && r.contains(mouse)) {
+            g.setColor(new Color(105, 217, 242, 45));
+            g.fillRoundRect(r.x, r.y, r.width, r.height, 6, 6);
         }
+        g.setColor(enabled ? ACCENT : DISABLED);
+        g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, 6, 6);
 
-        String hint = (above ? "\u25B2" : " ")
-                + (below ? "\u25BC" : " ") + " scroll";
-
-        text(g, hint, box.x + box.width - 78, box.y + 20, 11, MUTED);
+        int cx = r.x + r.width / 2;
+        int top = r.y + 7;
+        int bottom = r.y + r.height - 7;
+        Polygon triangle = up
+                ? new Polygon(new int[]{cx - 6, cx + 6, cx}, new int[]{bottom, bottom, top}, 3)
+                : new Polygon(new int[]{cx - 6, cx + 6, cx}, new int[]{top, top, bottom}, 3);
+        g.fillPolygon(triangle);
     }
 
-    private ItemRow rowAt(Point point, Rectangle box) {
-        List<ItemRow> rows = viewModel.getRows();
+    /** -1 for ▲, 1 for ▼, 0 if the point is on neither (or they are hidden). */
+    private int arrowAt(Point point, Rectangle box) {
+        if (!scrollable() || point == null) {
+            return 0;
+        }
+        if (upArrow(box).contains(point)) {
+            return -1;
+        }
+        if (downArrow(box).contains(point)) {
+            return 1;
+        }
+        return 0;
+    }
 
+    private int rowAt(Point point, Rectangle box) {
+        if (point == null) {
+            return -1;
+        }
         for (int i = 0; i < visibleRows(); i++) {
             if (rowBox(box, i).contains(point)) {
-                return rows.get(scroll + i);
+                return scroll + i;
             }
         }
+        return -1;
+    }
 
-        return null;
+    private boolean scrollable() {
+        return viewModel.getRows().size() > MAX_ROWS;
+    }
+
+    private int lastScroll() {
+        return Math.max(0, viewModel.getRows().size() - MAX_ROWS);
     }
 
     private int visibleRows() {
@@ -186,8 +285,19 @@ public class ItemMenuView {
     }
 
     private Rectangle rowBox(Rectangle box, int i) {
+        int arrows = scrollable() ? ARROW_SIZE + 6 : 0;
         return new Rectangle(
-                box.x + 6, box.y + 28 + i * 32, box.width - 12, 30);
+                box.x + 6, box.y + 28 + i * 32, box.width - 12 - arrows, 30);
+    }
+
+    private Rectangle upArrow(Rectangle box) {
+        return new Rectangle(box.x + box.width - 6 - ARROW_SIZE,
+                box.y + 32, ARROW_SIZE, ARROW_SIZE);
+    }
+
+    private Rectangle downArrow(Rectangle box) {
+        return new Rectangle(box.x + box.width - 6 - ARROW_SIZE,
+                box.y + 28 + MAX_ROWS * 32 - ARROW_SIZE - 6, ARROW_SIZE, ARROW_SIZE);
     }
 
     private void text(Graphics2D g, String text,
