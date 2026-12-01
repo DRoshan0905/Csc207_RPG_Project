@@ -15,6 +15,10 @@ import interface_adapter.run.RunViewModel;
 import interface_adapter.status_effects.StatusEffectsController;
 import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
+import use_case.targeting.TargetSelection;
+import use_case.targeting.TargetRule;
+import use_case.targeting.TargetRules;
+import java.util.function.Consumer;
 
 import javax.swing.*;
 import java.awt.*;
@@ -112,6 +116,9 @@ public class BattleView extends JPanel {
 
     private final Map<String, Combat.Action> actions;
 
+    private TargetSelection targetSelection;
+    private Consumer<Fighter> targetConfirmation;
+    private final TargetSilhouette targetSilhouette = new TargetSilhouette();
     private boolean choosing;
     private boolean hitApplied;
 
@@ -214,6 +221,7 @@ public class BattleView extends JPanel {
         setBackground(new Color(10, 24, 34));
 
         setupInput();
+        setupTargetKeys();
 
         for (Fighter fighter : battle.players) {
             cacheBody(fighter);
@@ -247,11 +255,13 @@ public class BattleView extends JPanel {
             @Override
             public void mouseMoved(MouseEvent e) {
                 mouse = e.getPoint();
+                hoverTarget(mouse);
             }
 
             @Override
             public void mouseDragged(MouseEvent e) {
                 mouse = e.getPoint();
+                hoverTarget(mouse);
             }
 
             @Override
@@ -292,6 +302,64 @@ public class BattleView extends JPanel {
         addMouseListener(input);
         addMouseMotionListener(input);
         addMouseWheelListener(input);
+    }
+
+    /** Reusable entry point for actions or items. No combat-specific rules are hardcoded here. */
+    public void beginTargeting(TargetRule rule, List<Fighter> candidates,
+                               Consumer<Fighter> onConfirm) {
+        if (!canAct()) return;
+        targetSelection = new TargetSelection(battle.current(), candidates, rule);
+        targetConfirmation = java.util.Objects.requireNonNull(onConfirm);
+        target = targetSelection.selected();
+        choosing = target != null;
+    }
+
+    private void cancelTargeting() {
+        targetSelection = null;
+        targetConfirmation = null;
+        choosing = false;
+        target = null;
+    }
+
+    private void confirmTarget() {
+        if (!canAct() || targetSelection == null) return;
+        Fighter chosen = targetSelection.selected();
+        Consumer<Fighter> confirmation = targetConfirmation;
+        if (chosen == null || confirmation == null) return;
+        cancelTargeting();
+        confirmation.accept(chosen);
+    }
+
+    private void hoverTarget(Point point) {
+        if (targetSelection == null) return;
+        Fighter fighter = enemyAt(point);
+        if (fighter == null) fighter = heroAt(point);
+        if (fighter != null && targetSelection.choose(fighter)) {
+            target = fighter;
+            repaint();
+        }
+    }
+
+    private void setupTargetKeys() {
+        bindTargetKey("LEFT", "previous-target", () -> moveTarget(-1));
+        bindTargetKey("RIGHT", "next-target", () -> moveTarget(1));
+        bindTargetKey("ENTER", "confirm-target", this::confirmTarget);
+        bindTargetKey("ESCAPE", "cancel-target", this::cancelTargeting);
+    }
+
+    private void bindTargetKey(String key, String name, Runnable action) {
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(key), name);
+        getActionMap().put(name, new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                action.run();
+                repaint();
+            }
+        });
+    }
+
+    private void moveTarget(int direction) {
+        if (!canAct() || targetSelection == null) return;
+        target = targetSelection.move(direction);
     }
 
     private boolean canAct() {
@@ -365,107 +433,87 @@ public class BattleView extends JPanel {
         }
 
         if (action >= 0) {
-            boolean wasOpen = itemMenu.isOpen();
-
-            choosing = false;
-            itemMenu.close();
-
-            String actionName =
-                    buttons.get(action);
-
-            if (actionName.equals("Attack")
-                    || actionName.equals("Skill")) {
-
-                activeAction = actionName;
-
-                if (target != null && target.alive()) {
-                    startAttack(target, actionName);
-
+            String actionName = buttons.get(action);
+            if (actionName.equals("Attack") || actionName.equals("Skill")) {
+                itemMenu.close();
+                if (targetSelection != null && actionName.equals(activeAction)) {
+                    confirmTarget();
                 } else {
-                    choosing = true;
-
-                    viewModel.setMessage(
-                            battle.current().name
-                                    + ": click an enemy to "
-                                    + actionName.toLowerCase()
-                                    + "."
-                    );
+                    activeAction = actionName;
+                    beginTargeting(TargetRules.livingEnemies(), battle.enemies,
+                            chosen -> startAttack(chosen, actionName));
+                    viewModel.setMessage("Select a target for " + actionName
+                            + " (Left/Right, mouse, Enter to confirm).");
                 }
-
             } else if (actionName.equals("Defend")) {
-
-                target = null;
-
-                combatController.execute(
-                        actions.get("Defend"),
-                        null
-                );
-
-                defendingEffectTarget = battle.current();
-                defendingEffectStart = System.currentTimeMillis();
-                finishTurn();
-
+                itemMenu.close();
+                if (targetSelection != null && activeAction.equals("Defend")) {
+                    confirmTarget();
+                } else {
+                    activeAction = "Defend";
+                    beginTargeting(TargetRules.self(), battle.players, chosen -> {
+                        combatController.execute(actions.get("Defend"), chosen);
+                        defendingEffectTarget = chosen;
+                        defendingEffectStart = System.currentTimeMillis();
+                        finishTurn();
+                    });
+                    viewModel.setMessage("Defend with " + battle.current().name
+                            + "? Press Defend again or Enter to confirm.");
+                }
             } else if (actionName.equals(RUN)) {
-
-                target = null;
+                cancelTargeting();
+                itemMenu.close();
                 runController.execute();
-
             } else if (actionName.equals(ITEMS)) {
-
-                target = null;
-
-                if (wasOpen) {
+                cancelTargeting();
+                if (itemMenu.isOpen()) {
+                    itemMenu.close();
                     viewModel.setMessage(battle.prompt());
                 } else {
                     itemMenu.open();
                 }
             }
+            return;
+        }
 
+        if (targetSelection != null) {
+            Fighter selected = enemyAt(point);
+            if (selected == null) selected = heroAt(point);
+            if (selected != null && targetSelection.choose(selected)) {
+                target = selected;
+                confirmTarget();
+            }
             return;
         }
 
         Fighter selected = enemyAt(point);
-
         if (selected != null) {
             target = selected;
-
-            if (choosing) {
-                startAttack(
-                        selected,
-                        activeAction
-                );
-
-            } else {
-                itemMenu.close();
-
-                viewModel.setMessage(
-                        "Target: "
-                                + target.name
-                                + ". Choose an action."
-                );
-            }
+            viewModel.setMessage("Target: " + selected.name + ". Choose an action.");
         }
     }
 
     private void clickItems(Point point) {
         if (itemMenu.select(point, dialogueBox())) {
+            List<Fighter> candidates = itemMenu.targetsEnemies()
+                    ? battle.enemies : battle.players;
+            TargetRule rule = (actor, candidate) -> {
+                int index = candidates.indexOf(candidate);
+                return index >= 0 && (itemMenu.targetsEnemies()
+                        ? itemMenu.canUseOnEnemy(index)
+                        : itemMenu.canUseOnHero(index));
+            };
+            beginTargeting(rule, candidates, chosen -> {
+                int index = candidates.indexOf(chosen);
+                if (index >= 0) itemMenu.useOn(index);
+            });
             return;
         }
 
-        if (itemMenu.targetsEnemies()) {
-            Fighter enemy = enemyAt(point);
-
-            if (enemy != null) {
-                itemMenu.useOn(battle.enemies.indexOf(enemy));
-            }
-
-            return;
-        }
-
-        Fighter hero = heroAt(point);
-
-        if (hero != null) {
-            itemMenu.useOn(battle.players.indexOf(hero));
+        Fighter selected = itemMenu.targetsEnemies() ? enemyAt(point) : heroAt(point);
+        if (targetSelection != null && selected != null && targetSelection.choose(selected)) {
+            target = selected;
+            confirmTarget();
         }
     }
 
@@ -579,7 +627,7 @@ public class BattleView extends JPanel {
         victim = chosen;
         target = chosen;
 
-        choosing = false;
+        cancelTargeting();
         itemMenu.close();
         hitApplied = false;
 
@@ -754,8 +802,7 @@ public class BattleView extends JPanel {
         dropsController.collectDrops();
         String poisonDrops = dropsViewModel.getMessage();
 
-        target = null;
-        choosing = false;
+        cancelTargeting();
         itemMenu.close();
 
         viewModel.setMessage(
@@ -1377,36 +1424,6 @@ public class BattleView extends JPanel {
             );
         }
 
-        if (canAct()
-                && fighter.alive()
-                && !fighter.player
-                && (
-                fighter == target
-                        || choosing
-                        || fighter
-                        == enemyAt(mouse)
-                        || itemMenu.canUseOnEnemy(
-                        battle.enemies.indexOf(fighter))
-        )) {
-
-            g.setColor(ACCENT);
-
-            g.setStroke(
-                    new BasicStroke(
-                            fighter == target
-                                    ? 3
-                                    : 1
-                    )
-            );
-
-            g.drawOval(
-                    point.x - 43,
-                    point.y - 9,
-                    86,
-                    22
-            );
-        }
-
         if (fighter == victim
                 && hitAt > 0
                 && now - hitAt < 300) {
@@ -1420,6 +1437,10 @@ public class BattleView extends JPanel {
         double scale =
                 spriteHeight(fighter)
                         / art.idle.bodyHeight;
+
+        if (canAct() && targetSelection != null && fighter == targetSelection.selected()) {
+            targetSilhouette.draw(g, clip, point, scale, mirror, time, loop);
+        }
 
         clip.draw(
                 g,
