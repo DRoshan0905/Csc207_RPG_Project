@@ -2,6 +2,7 @@ package data_access;
 
 import entity.Battle;
 import entity.Fighter;
+import entity.GameState;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -28,7 +29,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -104,12 +107,42 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
     @Override
     public GameAssets load() throws Exception {
-
-        GameAssets game = new GameAssets();
-
         int background = BACKGROUND == 0
                 ? ThreadLocalRandom.current().nextInt(1, 25)
                 : BACKGROUND;
+        return load(background);
+    }
+
+    @Override
+    public GameAssets load(GameState state) throws Exception {
+        Battle restored = Battle.restore(state);
+        if (restored.players.size() > HERO_FOLDERS.length || restored.enemies.size() > ENEMY_FOLDERS.length) {
+            throw new IOException("The saved encounter has too many fighters.");
+        }
+        GameAssets game = load(state.backgroundId);
+        restoreArt(game, game.battle.players, restored.players);
+        restoreArt(game, game.battle.enemies, restored.enemies);
+        game.inventory.restore(state.inventory, state.itemsUsed);
+        game.battle = restored;
+        return game;
+    }
+
+    private void restoreArt(GameAssets game, List<Fighter> templates, List<Fighter> fighters) throws IOException {
+        Map<String, GameAssets.Art> byAssetId = new HashMap<>();
+        for (Fighter fighter : templates) {
+            byAssetId.put(fighter.assetId, game.art.remove(fighter));
+        }
+        for (Fighter fighter : fighters) {
+            GameAssets.Art art = byAssetId.get(fighter.assetId);
+            if (art == null) {
+                throw new IOException("Unsupported fighter asset: " + fighter.assetId);
+            }
+            game.art.put(fighter, art);
+        }
+    }
+
+    private GameAssets load(int background) throws Exception {
+        GameAssets game = new GameAssets();
 
         if (background < 1 || background > 24) {
             throw new IllegalArgumentException(
@@ -117,6 +150,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             );
         }
 
+        game.backgroundId = background;
         game.background = image(
                 "backgrounds/" + background + ".png"
         );
@@ -129,7 +163,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             Fighter fighter = createFighter(
                     HERO_NAMES[i],
                     true,
-                    HERO_STATS[i]
+                    HERO_STATS[i],
+                    HERO_FOLDERS[i]
             );
 
             GameAssets.Art art = loadArt(
@@ -152,7 +187,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             Fighter fighter = createFighter(
                     ENEMY_NAMES[i],
                     false,
-                    ENEMY_STATS[i]
+                    ENEMY_STATS[i],
+                    ENEMY_FOLDERS[i]
             );
 
             GameAssets.Art art = loadArt(
@@ -210,7 +246,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     private Fighter createFighter(
             String name,
             boolean player,
-            int[] stats) {
+            int[] stats,
+            String assetId) {
 
         return new Fighter(
                 name,
@@ -218,7 +255,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                 stats[0],
                 stats[1],
                 stats[2],
-                stats[3]
+                stats[3],
+                false,
+                assetId
         );
     }
 

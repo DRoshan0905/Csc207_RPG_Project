@@ -77,6 +77,12 @@ Steps
 4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
 5. When a battle ends, a results screen shows victory, defeat or escape, with turns taken, items used, heroes standing and enemies defeated. After a victory, click **Next Wave** to continue; your party and remaining items carry forward. **Play Again** starts a new run from wave 1, and **Quit** closes the game.
 6. Defeated enemies may drop an item (for example "Slime dropped a Potion!"), which goes straight into the party's inventory and carries over between waves. Each enemy type has its own drop table in `DropTableCatalog`, and bosses always drop a Super Potion or Revive.
+7. Use **Save** or **Save & Exit** to write a checkpoint to `~/.rpg-project/save.json`.
+   A save requested during an action waits for the turn to finish. **Battle Log** shows
+   your combat history across waves.
+8. On the title screen, **Continue** restores the saved battle and **View Saved Log**
+   opens its combat history. Version 2 and 3 Superpowers saves are readable. Starting
+   a new game keeps the previous save until you confirm replacing it.
 
 Run the Maven build from the project root:
 mvn clean test

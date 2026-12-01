@@ -12,10 +12,7 @@ public class UseItemPresenter implements UseItemOutputBoundary {
 
     @Override
     public void prepareSuccessView(UseItemOutputData outputData) {
-        viewModel.setMessage(outputData.getUserName()
-                + " uses " + outputData.getItemName()
-                + " on " + outputData.getTargetName()
-                + " (" + outputData.getEffect() + ").");
+        viewModel.setMessage(outputData.getMessage());
 
         viewModel.fireItemUsed(outputData.getTargetIndex());
     }

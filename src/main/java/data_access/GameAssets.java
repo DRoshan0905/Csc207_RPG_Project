@@ -13,6 +13,7 @@ public class GameAssets {
 
     public Battle battle;
     public BufferedImage background;
+    public int backgroundId;
     public Clip heroAttackEffect;
     public Clip enemyAttackEffect;
     public Clip defendEffect;
@@ -20,6 +21,7 @@ public class GameAssets {
     public final Map<Fighter, Art> art = new HashMap<>();
 
     public Inventory inventory;
+    public int itemsUsedAtStart;
 
     /** What each enemy can drop when defeated. */
     public DropTableCatalog dropTables;
@@ -39,6 +41,7 @@ public class GameAssets {
         art.putAll(nextArt);
         battle = next;
         inventory = previous.inventory;
+        itemsUsedAtStart = inventory.getUsedCount();
     }
 
     public static class Art {

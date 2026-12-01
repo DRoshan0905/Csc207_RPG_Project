@@ -18,6 +18,20 @@ public final class TurnScheduler {
         skipDefeated();
     }
 
+    List<Fighter> savedOrder() {
+        return List.copyOf(order);
+    }
+
+    int savedIndex() {
+        return index;
+    }
+
+    void restore(List<Fighter> savedOrder, int savedIndex) {
+        order.clear();
+        order.addAll(savedOrder);
+        index = savedIndex;
+    }
+
     /**
      * The living fighter whose turn it is. Reading this does not move the turn pointer,
      * so if the turn holder is defeated, {@link #advance()} moves to the very next fighter.

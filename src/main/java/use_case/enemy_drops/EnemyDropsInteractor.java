@@ -25,9 +25,19 @@ public class EnemyDropsInteractor implements EnemyDropsInputBoundary {
     public EnemyDropsInteractor(EnemyDropsDataAccessInterface dataAccess,
                                 EnemyDropsOutputBoundary presenter,
                                 DoubleSupplier random) {
+        this(dataAccess, presenter, random, false);
+    }
+
+    public EnemyDropsInteractor(EnemyDropsDataAccessInterface dataAccess,
+                                EnemyDropsOutputBoundary presenter,
+                                DoubleSupplier random, boolean restored) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
         this.random = random;
+        if (restored) {
+            // Checkpoints are taken after drops have been collected.
+            dataAccess.getEnemies().stream().filter(enemy -> !enemy.alive()).forEach(rolled::add);
+        }
     }
 
     @Override

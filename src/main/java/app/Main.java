@@ -35,7 +35,6 @@ import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
 import view.ItemMenuView;
 
-import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -57,19 +56,28 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             GameDataAccessInterface dataAccess = new GameDataAccessObject();
-            JFrame window = new JFrame("RPG Battle");
-            window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            GameWindow window = new GameWindow();
             window.setMinimumSize(new Dimension(1120, 700));
-            loadBattle(window, dataAccess, null);
+            window.showTitleMenu(() -> loadBattle(window, dataAccess, null),
+                    () -> loadBattle(window, dataAccess, null, true));
         });
     }
 
-    private static void loadBattle(JFrame window, GameDataAccessInterface dataAccess,
+    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
                                    GameAssets previous) {
+        loadBattle(window, dataAccess, previous, false);
+    }
+
+    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
+                                   GameAssets previous, boolean continuing) {
+        if (window.isBusy()) {
+            return;
+        }
+        window.setLoading(true, continuing);
         new SwingWorker<GameAssets, Void>() {
             @Override
             protected GameAssets doInBackground() throws Exception {
-                return dataAccess.load();
+                return continuing ? dataAccess.load(window.loadSavedGame()) : dataAccess.load();
             }
 
             @Override
@@ -79,19 +87,24 @@ public class Main {
                     if (previous != null) {
                         Battle next = new WaveProgression().nextWave(previous.battle, assets.battle.enemies);
                         assets.useNextBattle(next, previous);
+                    } else if (!continuing) {
+                        window.startNewRun();
                     }
-                    showBattle(window, dataAccess, assets);
+                    showBattle(window, dataAccess, assets, continuing);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showLoadError(window, exception);
+                    showLoadError(window, exception, continuing);
                 } catch (ExecutionException exception) {
-                    showLoadError(window, exception.getCause());
+                    showLoadError(window, exception.getCause(), continuing);
+                } finally {
+                    window.setLoading(false, continuing);
                 }
             }
         }.execute();
     }
 
-    private static void showBattle(JFrame window, GameDataAccessInterface dataAccess, GameAssets assets) {
+    private static void showBattle(GameWindow window, GameDataAccessInterface dataAccess, GameAssets assets,
+                                   boolean continuing) {
         Battle battle = assets.battle;
         BattleViewModel viewModel = new BattleViewModel();
         Combat.OutputBoundary presenter = new CombatPresenter(viewModel);
@@ -112,7 +125,7 @@ public class Main {
         Random random = new Random();
         EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
                 new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables),
-                new EnemyDropsPresenter(dropsViewModel), random::nextDouble));
+                new EnemyDropsPresenter(dropsViewModel), random::nextDouble, continuing));
         RunViewModel runViewModel = new RunViewModel();
         RunController runController = new RunController(
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
@@ -123,7 +136,7 @@ public class Main {
         // Created now so it counts only the items used during this battle.
         BattleResultsController resultsController = new BattleResultsController(
                 new BattleResultsInteractor(battle, assets.inventory,
-                        new BattleResultsPresenter(resultsViewModel)));
+                         new BattleResultsPresenter(resultsViewModel), assets.itemsUsedAtStart));
 
         BattleView[] view = new BattleView[1];
         view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
@@ -134,7 +147,8 @@ public class Main {
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view[0], BorderLayout.CENTER);
-        window.setContentPane(content);
+        window.bindBattle(assets, view[0], continuing);
+        window.setContentPane(window.withSaveControls(content));
 
         if (window.isVisible()) {
             window.validate();
@@ -144,14 +158,20 @@ public class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         }
+        if (continuing && battle.ended) {
+            showResults(window, dataAccess, assets, view[0], resultsController, resultsViewModel);
+        }
     }
 
     /** After a short pause for the last animation, swap the battle for the results screen. */
-    private static void showResults(JFrame window, GameDataAccessInterface dataAccess,
+    private static void showResults(GameWindow window, GameDataAccessInterface dataAccess,
                                     GameAssets assets, BattleView battleView,
                                     BattleResultsController resultsController,
                                     BattleResultsViewModel resultsViewModel) {
         Timer delay = new Timer(RESULTS_DELAY_MS, event -> {
+            if (!window.isDisplayable()) {
+                return;
+            }
             BufferedImage backdrop = new BufferedImage(
                     Math.max(1, battleView.getWidth()), Math.max(1, battleView.getHeight()),
                     BufferedImage.TYPE_INT_RGB);
@@ -162,12 +182,9 @@ public class Main {
             BattleResultsView results = new BattleResultsView(resultsViewModel, backdrop,
                     () -> loadBattle(window, dataAccess, assets),
                     () -> loadBattle(window, dataAccess, null),
-                    () -> {
-                        window.dispose();
-                        System.exit(0);
-                    });
+                    window::requestExit);
             resultsController.showResults();
-            window.setContentPane(results);
+            window.setContentPane(window.withSaveControls(results));
             window.validate();
             window.repaint();
         });
@@ -175,7 +192,11 @@ public class Main {
         delay.start();
     }
 
-    private static void showLoadError(JFrame window, Throwable error) {
+    private static void showLoadError(GameWindow window, Throwable error, boolean continuing) {
+        if (continuing) {
+            window.showSavedLoadError(error);
+            return;
+        }
         JOptionPane.showMessageDialog(window.isVisible() ? window : null,
                 "Could not load game:\n" + error.getMessage(), "Loading Error", JOptionPane.ERROR_MESSAGE);
     }

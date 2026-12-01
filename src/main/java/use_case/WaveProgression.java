@@ -27,11 +27,13 @@ public class WaveProgression {
                 name += " Boss";
             }
             enemies.add(new Fighter(name, false, hp, attack,
-                    enemy.defense + 2 * cleared, enemy.speed, bossWave));
+                    enemy.defense + 2 * cleared, enemy.speed, bossWave, enemy.assetId));
         }
         for (Fighter hero : completed.players) {
             hero.advanceWave();
         }
-        return new Battle(completed.players, enemies, wave);
+        Battle next = new Battle(completed.players, enemies, wave);
+        next.carryLogFrom(completed);
+        return next;
     }
 }
