@@ -67,6 +67,26 @@ class RunInteractorTest {
     }
 
     @Test
+    void escapingCountsAsOneTurn() {
+        Battle battle = new Battle(List.of(hero(60)), List.of(enemy(40)));
+
+        new RunInteractor(battle, presenter, () -> 0.0).execute();
+
+        assertEquals(1, battle.getTurnsTaken());
+    }
+
+    @Test
+    void failedRunLeavesTurnForTheCallerToEnd() {
+        Battle battle = new Battle(List.of(hero(60)), List.of(enemy(40)));
+        Fighter runner = battle.current();
+
+        new RunInteractor(battle, presenter, () -> 0.99).execute();
+
+        assertEquals(0, battle.getTurnsTaken());
+        assertSame(runner, battle.current());
+    }
+
+    @Test
     void failsWhenRollIsAtOrAboveChance() {
         Battle battle = new Battle(List.of(hero(60)), List.of(enemy(40)));
 

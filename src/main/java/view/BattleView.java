@@ -10,6 +10,7 @@ import interface_adapter.combat.CombatController;
 import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
+import interface_adapter.next_turn.NextTurnController;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunViewModel;
 import interface_adapter.status_effects.StatusEffectsController;
@@ -113,6 +114,7 @@ public class BattleView extends JPanel {
     private final EnemyDropsController dropsController;
     private final EnemyDropsViewModel dropsViewModel;
     private final RunController runController;
+    private final NextTurnController nextTurnController;
 
     private final Map<String, Combat.Action> actions;
 
@@ -181,6 +183,7 @@ public class BattleView extends JPanel {
             EnemyDropsViewModel dropsViewModel,
             RunController runController,
             RunViewModel runViewModel,
+            NextTurnController nextTurnController,
             Runnable onBattleEnded) {
 
         this.assets = assets;
@@ -198,6 +201,7 @@ public class BattleView extends JPanel {
         this.dropsController = dropsController;
         this.dropsViewModel = dropsViewModel;
         this.runController = runController;
+        this.nextTurnController = nextTurnController;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -771,7 +775,6 @@ public class BattleView extends JPanel {
             choosing = false;
             itemMenu.close();
             viewModel.setMessage(message);
-            battle.next(); // counts the escaping turn
             reportBattleEnded();
             return;
         }
@@ -787,7 +790,7 @@ public class BattleView extends JPanel {
         dropsController.collectDrops();
         String drops = dropsViewModel.getMessage();
 
-        battle.next();
+        nextTurnController.execute();
 
         // Status effects such as poison act as the next turn starts.
         effectsController.startTurn();

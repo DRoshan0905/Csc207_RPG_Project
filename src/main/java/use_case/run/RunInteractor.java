@@ -49,6 +49,7 @@ public class RunInteractor implements RunInputBoundary {
 
         if (escaped) {
             battle.escape();
+            battle.next(); // the escape still counts as a turn
         }
 
         presenter.prepareSuccessView(new RunOutputData(

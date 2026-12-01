@@ -18,6 +18,9 @@ import interface_adapter.combat.CombatPresenter;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
 import interface_adapter.run.RunViewModel;
+import interface_adapter.next_turn.NextTurnController;
+import interface_adapter.next_turn.NextTurnPresenter;
+import interface_adapter.next_turn.NextTurnViewModel;
 import interface_adapter.status_effects.StatusEffectsController;
 import interface_adapter.status_effects.StatusEffectsPresenter;
 import interface_adapter.status_effects.StatusEffectsViewModel;
@@ -27,6 +30,7 @@ import use_case.battle_results.BattleResultsInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
+import use_case.next_turn.NextTurnInteractor;
 import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
 import view.ItemMenuView;
@@ -112,6 +116,8 @@ public class Main {
         RunViewModel runViewModel = new RunViewModel();
         RunController runController = new RunController(
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
+        NextTurnController nextTurnController = new NextTurnController(
+                new NextTurnInteractor(battle, new NextTurnPresenter(new NextTurnViewModel())));
 
         BattleResultsViewModel resultsViewModel = new BattleResultsViewModel();
         // Created now so it counts only the items used during this battle.
@@ -123,7 +129,7 @@ public class Main {
         view[0] = new BattleView(assets, controller, viewModel, actions, itemMenu, itemsViewModel,
                 effectsController, effectsViewModel,
                 dropsController, dropsViewModel,
-                runController, runViewModel,
+                runController, runViewModel, nextTurnController,
                 () -> showResults(window, dataAccess, assets, view[0],
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());

@@ -60,11 +60,11 @@ The project organizes code into the following packages:
 src/main/java/
 ├── app/                 # Application entry point and wiring
 ├── entity/              # Battle, Fighter, Inventory, Item entities
-├── use_case/            # Combat, item and run application logic
-├── interface_adapter/   # Combat, item, run, results, drop and status-effect controllers, presenters, view models
+├── use_case/            # Combat, item, run, next-turn and other application logic
+├── interface_adapter/   # Combat, item, run, results, drop, status-effect and next-turn controllers, presenters, view models
 ├── data_access/         # Asset loading, caching, item catalog, drop tables
 └── view/                # Swing interface and battle rendering
-The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). BattleView still advances battle state; that dependency is a candidate for refactoring rather than a claim of full architectural compliance.
+The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). Views never change game state directly: ending a turn goes through the NextTurn use case, and RunInteractor counts the escaping turn itself. CleanArchitectureTest enforces this, along with the layer rules for interface_adapter and data_access and the boundary wiring of the item, run, results, drop, status-effect and next-turn features. BattleView still reads entities such as Fighter to draw HP bars and stats; that read-only dependency points inward and is allowed by the Dependency Rule.
 How to Run
 Requirements
 - JDK 11 or newer
