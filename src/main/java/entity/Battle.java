@@ -92,6 +92,34 @@ public class Battle {
                 log, inventory.snapshot(), inventory.getUsedCount() - itemsUsedAtStart);
     }
 
+    public static Battle restore(GameState state) {
+        state.validate();
+        Map<String, Fighter> roster = new HashMap<>();
+        List<Fighter> players = restoreTeam(state.players, roster);
+        List<Fighter> enemies = restoreTeam(state.enemies, roster);
+        Battle battle = new Battle(players, enemies, state.wave);
+        List<Fighter> order = new ArrayList<>();
+        state.turnOrder.forEach(id -> order.add(roster.get(id)));
+        battle.turnScheduler.restore(order, state.cursor);
+        battle.turnsTaken = state.turnsTaken;
+        battle.lastTurnCounted = state.lastTurnCounted;
+        battle.ended = state.ended;
+        battle.escaped = state.escaped;
+        battle.log.clear();
+        battle.log.addAll(state.log);
+        return battle;
+    }
+
+    private static List<Fighter> restoreTeam(List<GameState.FighterState> states, Map<String, Fighter> roster) {
+        List<Fighter> fighters = new ArrayList<>();
+        for (GameState.FighterState state : states) {
+            Fighter fighter = Fighter.restore(state);
+            fighters.add(fighter);
+            roster.put(state.id, fighter);
+        }
+        return fighters;
+    }
+
     public int getWave() {
         return wave;
     }

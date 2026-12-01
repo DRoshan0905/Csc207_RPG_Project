@@ -16,10 +16,15 @@ public class BattleResultsInteractor implements BattleResultsInputBoundary {
 
     public BattleResultsInteractor(Battle battle, Inventory inventory,
                                    BattleResultsOutputBoundary presenter) {
+        this(battle, inventory, presenter, inventory.getUsedCount());
+    }
+
+    public BattleResultsInteractor(Battle battle, Inventory inventory,
+                                   BattleResultsOutputBoundary presenter, int itemsUsedAtStart) {
         this.battle = battle;
         this.inventory = inventory;
         this.presenter = presenter;
-        this.itemsUsedAtStart = inventory.getUsedCount();
+        this.itemsUsedAtStart = itemsUsedAtStart;
     }
 
     @Override

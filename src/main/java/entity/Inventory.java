@@ -37,6 +37,16 @@ public class Inventory {
         return quantities;
     }
 
+    public void restore(Map<String, Integer> quantities, int itemsUsed) {
+        if (!snapshot().keySet().containsAll(quantities.keySet())
+                || quantities.values().stream().anyMatch(quantity -> quantity == null || quantity < 0)
+                || itemsUsed < 0) {
+            throw new IllegalArgumentException("Invalid saved inventory");
+        }
+        counts.replaceAll((item, count) -> quantities.getOrDefault(item.getName(), 0));
+        usedCount = itemsUsed;
+    }
+
     /** Items with at least one left, in the order they were added. */
     public List<Item> available() {
         List<Item> result = new ArrayList<>();
