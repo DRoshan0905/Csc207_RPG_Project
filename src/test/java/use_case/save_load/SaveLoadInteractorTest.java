@@ -17,12 +17,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class SaveLoadInteractorTest {
     private final RecordingRepository repository = new RecordingRepository();
     private final Instant savedAt = Instant.parse("2026-12-01T17:00:00Z");
-    private final SaveGameInteractor save = new SaveGameInteractor(repository, Clock.fixed(savedAt, ZoneOffset.UTC));
     private final LoadGameInteractor load = new LoadGameInteractor(repository);
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90, false, "warrior");
     private final Fighter enemy = new Fighter("Slime", false, 50, 15, 8, 60, false, "slime");
     private final Battle battle = new Battle(List.of(hero), List.of(enemy));
     private final Inventory inventory = new Inventory();
+    private final SaveGameInteractor save = saveInteractor(0);
 
     @Test
     void captureUsesTheInjectedClockAndKeepsOnlyThisBattlesItemUseCount() {
@@ -34,7 +34,7 @@ class SaveLoadInteractorTest {
         battle.defend();
         battle.next();
 
-        GameState checkpoint = save.capture(battle, 19, inventory, itemsUsedAtStart);
+        GameState checkpoint = saveInteractor(itemsUsedAtStart).capture();
         hero.takeDamage(10);
         inventory.consume(potion);
 
@@ -49,7 +49,7 @@ class SaveLoadInteractorTest {
 
     @Test
     void executeWritesTheCapturedStateAndMakesTheSlotAvailable() throws IOException {
-        GameState checkpoint = save.capture(battle, 19, inventory, 0);
+        GameState checkpoint = save.capture();
 
         save.execute(checkpoint);
 
@@ -68,6 +68,15 @@ class SaveLoadInteractorTest {
     }
 
     @Test
+    void savedLogExposesTheSavedEntriesAndTimestamp() throws IOException {
+        GameState checkpoint = save.capture();
+        repository.state = checkpoint;
+
+        assertEquals(checkpoint.battle.log, load.loadLog().entries);
+        assertEquals(checkpoint.savedAt, load.loadLog().savedAt);
+    }
+
+    @Test
     void loadPassesAMissingSlotErrorToTheCaller() {
         assertFalse(load.hasSave());
         assertSame(repository.missingSlot, assertThrows(IOException.class, load::execute));
@@ -75,11 +84,16 @@ class SaveLoadInteractorTest {
 
     @Test
     void savePassesAWriteFailureToTheCaller() {
-        GameState checkpoint = save.capture(battle, 19, inventory, 0);
+        GameState checkpoint = save.capture();
         repository.writeFailure = new IOException("Could not write checkpoint");
 
         assertSame(repository.writeFailure, assertThrows(IOException.class, () -> save.execute(checkpoint)));
         assertFalse(save.hasSave());
+    }
+
+    private SaveGameInteractor saveInteractor(int itemsUsedAtStart) {
+        return new SaveGameInteractor(repository, Clock.fixed(savedAt, ZoneOffset.UTC),
+                battle, inventory, 19, itemsUsedAtStart);
     }
 
     private static final class RecordingRepository implements GameSaveRepository {

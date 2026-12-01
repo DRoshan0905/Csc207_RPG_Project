@@ -1,14 +1,14 @@
 package interface_adapter;
 
 import use_case.save_load.GameState;
-import use_case.save_load.LoadGameInteractor;
+import use_case.save_load.LoadGameInputBoundary;
 
 import java.io.IOException;
 
 public final class LoadGameController {
-    private final LoadGameInteractor interactor;
+    private final LoadGameInputBoundary interactor;
 
-    public LoadGameController(LoadGameInteractor interactor) {
+    public LoadGameController(LoadGameInputBoundary interactor) {
         this.interactor = interactor;
     }
 
@@ -18,5 +18,9 @@ public final class LoadGameController {
 
     public GameState load() throws IOException {
         return interactor.execute();
+    }
+
+    public BattleLogViewData loadLog() throws IOException {
+        return new BattleLogViewData(interactor.loadLog());
     }
 }
