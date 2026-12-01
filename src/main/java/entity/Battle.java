@@ -2,7 +2,9 @@
 package entity;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class Battle {
@@ -15,6 +17,7 @@ public class Battle {
     private final int wave;
     private final Random buffRandom;
 
+    private final List<String> log = new ArrayList<>();
     private int turnsTaken;
     private boolean lastTurnCounted;
 
@@ -50,6 +53,43 @@ public class Battle {
         this.turnScheduler = new TurnScheduler(fighters, new SpeedTurnOrderPolicy());
         ended = false;
 
+        recordEvent("Encounter begins.");
+    }
+
+    public List<String> getLog() {
+        return List.copyOf(log);
+    }
+
+    public void recordEvent(String message) {
+        int eventTurn = lastTurnCounted ? turnsTaken : turnsTaken + 1;
+        log.add("Wave " + wave + ", turn " + eventTurn + ": " + message);
+    }
+
+    public void carryLogFrom(Battle previous) {
+        log.addAll(0, previous.log);
+    }
+
+    public GameState snapshot(String savedAt, int backgroundId, Inventory inventory) {
+        return snapshot(savedAt, backgroundId, inventory, 0);
+    }
+
+    public GameState snapshot(String savedAt, int backgroundId, Inventory inventory, int itemsUsedAtStart) {
+        List<Fighter> roster = new ArrayList<>(players);
+        roster.addAll(enemies);
+        Map<Fighter, String> ids = new HashMap<>();
+        List<GameState.FighterState> savedPlayers = new ArrayList<>();
+        List<GameState.FighterState> savedEnemies = new ArrayList<>();
+        for (int index = 0; index < roster.size(); index++) {
+            Fighter fighter = roster.get(index);
+            String id = Integer.toString(index);
+            ids.put(fighter, id);
+            (fighter.player ? savedPlayers : savedEnemies).add(fighter.snapshot(id));
+        }
+        List<String> order = new ArrayList<>();
+        turnScheduler.savedOrder().forEach(fighter -> order.add(ids.get(fighter)));
+        return new GameState(savedAt, backgroundId, wave, savedPlayers, savedEnemies,
+                order, turnScheduler.savedIndex(), ended, escaped, turnsTaken, lastTurnCounted,
+                log, inventory.snapshot(), inventory.getUsedCount() - itemsUsedAtStart);
     }
 
     public int getWave() {
@@ -68,7 +108,7 @@ public class Battle {
     }
 
     public boolean isVictory() {
-        return ended
+        return ended && !escaped
                 && players.stream().anyMatch(Fighter::alive)
                 && enemies.stream().noneMatch(Fighter::alive);
     }
@@ -140,6 +180,10 @@ public class Battle {
         }
 
         updateBattleState();
+        recordEvent(message);
+        if (ended) {
+            recordEvent(prompt());
+        }
         return message;
     }
 
@@ -151,7 +195,9 @@ public class Battle {
         }
 
         fighter.defend();
-        return fighter.name + " is defending!";
+        String message = fighter.name + " is defending!";
+        recordEvent(message);
+        return message;
     }
 
     /** How many turns have been completed in this battle, by heroes and enemies. */
@@ -179,6 +225,7 @@ public class Battle {
 
         if (ended) {
             lastTurnCounted = true;
+            recordEvent(prompt());
             return;
         }
 

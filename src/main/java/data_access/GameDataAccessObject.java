@@ -117,6 +117,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             );
         }
 
+        game.backgroundId = background;
         game.background = image(
                 "backgrounds/" + background + ".png"
         );
@@ -129,7 +130,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             Fighter fighter = createFighter(
                     HERO_NAMES[i],
                     true,
-                    HERO_STATS[i]
+                    HERO_STATS[i],
+                    HERO_FOLDERS[i]
             );
 
             GameAssets.Art art = loadArt(
@@ -152,7 +154,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             Fighter fighter = createFighter(
                     ENEMY_NAMES[i],
                     false,
-                    ENEMY_STATS[i]
+                    ENEMY_STATS[i],
+                    ENEMY_FOLDERS[i]
             );
 
             GameAssets.Art art = loadArt(
@@ -210,7 +213,8 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     private Fighter createFighter(
             String name,
             boolean player,
-            int[] stats) {
+            int[] stats,
+            String assetId) {
 
         return new Fighter(
                 name,
@@ -218,7 +222,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                 stats[0],
                 stats[1],
                 stats[2],
-                stats[3]
+                stats[3],
+                false,
+                assetId
         );
     }
 

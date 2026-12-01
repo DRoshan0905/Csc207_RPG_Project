@@ -21,6 +21,8 @@ public interface ItemDataAccessInterface {
 
     String getCurrentFighterName();
 
+    void recordItemUse(String message);
+
     /** True while a hero is allowed to act. */
     boolean isHeroTurn();
 }

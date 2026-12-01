@@ -19,6 +19,7 @@ public class Fighter implements ItemTarget {
     public final int defense;
     public final int speed;
     private final boolean boss;
+    public final String assetId;
 
     public int hp;
     public boolean guarding;
@@ -32,7 +33,6 @@ public class Fighter implements ItemTarget {
         ATTACK, DEFENSE, HP
     }
 
-    // How much each stat has been lowered by items.
     // How much each stat has been raised by items.
     private final Map<Stat, Integer> boosts =
             new EnumMap<>(Stat.class);
@@ -54,6 +54,11 @@ public class Fighter implements ItemTarget {
     }
 
     public Fighter(String name, boolean player, int maxHp, int attack, int defense, int speed, boolean boss) {
+        this(name, player, maxHp, attack, defense, speed, boss, null);
+    }
+
+    public Fighter(String name, boolean player, int maxHp, int attack, int defense, int speed,
+                   boolean boss, String assetId) {
 
         this.name = name;
         this.player = player;
@@ -62,6 +67,7 @@ public class Fighter implements ItemTarget {
         this.defense = defense;
         this.speed = speed;
         this.boss = boss;
+        this.assetId = assetId;
 
         this.hp = maxHp;
         this.guarding = false;
@@ -69,6 +75,19 @@ public class Fighter implements ItemTarget {
 
     public boolean isBoss() {
         return boss;
+    }
+
+    GameState.FighterState snapshot(String id) {
+        List<GameState.PoisonState> poison = new ArrayList<>();
+        for (StatusEffect effect : effects) {
+            if (!(effect instanceof PoisonEffect)) {
+                throw new IllegalStateException("Cannot save status effect: " + effect.getName());
+            }
+            poison.add(((PoisonEffect) effect).snapshot());
+        }
+        return new GameState.FighterState(id, assetId, name, player, maxHp, hp, attack,
+                defense, speed, alive() && guarding, boss, wavesCleared, finishingBlows,
+                attackBonus, defenseBonus, hpBonus, boosts, reductions, poison);
     }
 
     @Override

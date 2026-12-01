@@ -20,6 +20,10 @@ public class PoisonEffect implements StatusEffect {
         return turnsLeft;
     }
 
+    GameState.PoisonState snapshot() {
+        return new GameState.PoisonState(percentOfMaxHp, turnsLeft);
+    }
+
     @Override
     public String onTurnStart(Fighter fighter) {
         int damage = Math.max(1, fighter.getMaxHp() * percentOfMaxHp / 100);

@@ -31,6 +31,12 @@ public class Inventory {
         return counts.getOrDefault(item, 0);
     }
 
+    public Map<String, Integer> snapshot() {
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        counts.forEach((item, count) -> quantities.put(item.getName(), count));
+        return quantities;
+    }
+
     /** Items with at least one left, in the order they were added. */
     public List<Item> available() {
         List<Item> result = new ArrayList<>();

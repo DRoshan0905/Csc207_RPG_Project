@@ -20,6 +20,7 @@ class UseItemInteractorBuffTest {
     private Fighter slime;
     private BuffItem powerTonic;
     private Inventory inventory;
+    private String logEntry;
     private RecordingPresenter presenter;
     private UseItemInteractor interactor;
 
@@ -47,6 +48,7 @@ class UseItemInteractorBuffTest {
         assertEquals("ATK 40 → 50", out.getEffect());
         assertFalse(out.isEnemyTarget());
         assertEquals(1, out.getTargetIndex());
+        assertEquals(out.getMessage(), logEntry);
 
         assertEquals(50, mage.getAttack());
         assertEquals(34, warrior.getAttack());
@@ -104,6 +106,11 @@ class UseItemInteractorBuffTest {
         @Override
         public String getCurrentFighterName() {
             return warrior.name;
+        }
+
+        @Override
+        public void recordItemUse(String message) {
+            logEntry = message;
         }
 
         @Override

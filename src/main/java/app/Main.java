@@ -57,15 +57,18 @@ public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             GameDataAccessInterface dataAccess = new GameDataAccessObject();
-            JFrame window = new JFrame("RPG Battle");
-            window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            GameWindow window = new GameWindow();
             window.setMinimumSize(new Dimension(1120, 700));
             loadBattle(window, dataAccess, null);
         });
     }
 
-    private static void loadBattle(JFrame window, GameDataAccessInterface dataAccess,
+    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
                                    GameAssets previous) {
+        if (window.isBusy()) {
+            return;
+        }
+        window.setLoading(true);
         new SwingWorker<GameAssets, Void>() {
             @Override
             protected GameAssets doInBackground() throws Exception {
@@ -79,6 +82,8 @@ public class Main {
                     if (previous != null) {
                         Battle next = new WaveProgression().nextWave(previous.battle, assets.battle.enemies);
                         assets.useNextBattle(next, previous);
+                    } else {
+                        window.startNewRun();
                     }
                     showBattle(window, dataAccess, assets);
                 } catch (InterruptedException exception) {
@@ -86,12 +91,14 @@ public class Main {
                     showLoadError(window, exception);
                 } catch (ExecutionException exception) {
                     showLoadError(window, exception.getCause());
+                } finally {
+                    window.setLoading(false);
                 }
             }
         }.execute();
     }
 
-    private static void showBattle(JFrame window, GameDataAccessInterface dataAccess, GameAssets assets) {
+    private static void showBattle(GameWindow window, GameDataAccessInterface dataAccess, GameAssets assets) {
         Battle battle = assets.battle;
         BattleViewModel viewModel = new BattleViewModel();
         Combat.OutputBoundary presenter = new CombatPresenter(viewModel);
@@ -134,7 +141,8 @@ public class Main {
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view[0], BorderLayout.CENTER);
-        window.setContentPane(content);
+        window.bindBattle(assets, view[0]);
+        window.setContentPane(window.withSaveControls(content));
 
         if (window.isVisible()) {
             window.validate();
@@ -147,11 +155,14 @@ public class Main {
     }
 
     /** After a short pause for the last animation, swap the battle for the results screen. */
-    private static void showResults(JFrame window, GameDataAccessInterface dataAccess,
+    private static void showResults(GameWindow window, GameDataAccessInterface dataAccess,
                                     GameAssets assets, BattleView battleView,
                                     BattleResultsController resultsController,
                                     BattleResultsViewModel resultsViewModel) {
         Timer delay = new Timer(RESULTS_DELAY_MS, event -> {
+            if (!window.isDisplayable()) {
+                return;
+            }
             BufferedImage backdrop = new BufferedImage(
                     Math.max(1, battleView.getWidth()), Math.max(1, battleView.getHeight()),
                     BufferedImage.TYPE_INT_RGB);
@@ -162,12 +173,9 @@ public class Main {
             BattleResultsView results = new BattleResultsView(resultsViewModel, backdrop,
                     () -> loadBattle(window, dataAccess, assets),
                     () -> loadBattle(window, dataAccess, null),
-                    () -> {
-                        window.dispose();
-                        System.exit(0);
-                    });
+                    window::requestExit);
             resultsController.showResults();
-            window.setContentPane(results);
+            window.setContentPane(window.withSaveControls(results));
             window.validate();
             window.repaint();
         });
