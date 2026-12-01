@@ -123,7 +123,7 @@ class CleanArchitectureTest {
     @Test
     void viewsNeverChangeGameState() throws IOException {
         Pattern mutation = Pattern.compile(
-                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend)\\s*\\(");
+                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend|recordEvent|carryLogFrom)\\s*\\(");
         List<String> bad = new ArrayList<>();
         for (Path file : javaFiles(SRC.resolve("view"))) {
             List<String> lines = Files.readAllLines(file);

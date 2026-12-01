@@ -34,4 +34,9 @@ public class EnemyDropsDataAccess implements EnemyDropsDataAccessInterface {
     public Inventory getInventory() {
         return inventory;
     }
+
+    @Override
+    public void recordDrops(String message) {
+        battle.recordEvent(message);
+    }
 }

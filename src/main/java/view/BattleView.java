@@ -852,7 +852,6 @@ public class BattleView extends JPanel {
 
     private void runAttempted(boolean escaped, String message) {
         changedSinceSave = true;
-        battle.recordEvent(message);
         if (escaped) {
             target = null;
             choosing = false;
@@ -873,9 +872,6 @@ public class BattleView extends JPanel {
         // Defeated enemies may drop items before the next turn starts.
         dropsController.collectDrops();
         String drops = dropsViewModel.getMessage();
-        if (!drops.isEmpty()) {
-            battle.recordEvent(drops);
-        }
 
         nextTurnController.execute();
 
@@ -891,9 +887,6 @@ public class BattleView extends JPanel {
         // Enemies defeated by an effect drop items straight away too.
         dropsController.collectDrops();
         String poisonDrops = dropsViewModel.getMessage();
-        if (!poisonDrops.isEmpty()) {
-            battle.recordEvent(poisonDrops);
-        }
 
         cancelTargeting();
         itemMenu.close();
