@@ -7,7 +7,7 @@ Team Members
 - Sadiqn
 Project Description
 Domain
-A Java Swing turn-based role-playing game (RPG) battle application. A party selected from five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
+A Java Swing turn-based role-playing game (RPG) battle application. A party selected from five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) faces three randomly drawn enemies in ordinary waves. Each slot can be a Slime, Bat, or Mushroom, so a species can appear more than once. Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
 The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
@@ -90,8 +90,8 @@ Run the Maven build from the project root:
 mvn clean test
 The tests in `src/test/java/` cover wave advancement, stat scaling, and inventory carryover.
 Notes
-- HeroDefinition supplies the five selectable heroes and their starting stats. GameDataAccessObject loads the chosen heroes and three predefined enemies.
-- The game chooses a random battle background unless the background constant is changed.
+- HeroDefinition supplies the five selectable heroes and their starting stats. The Encounter use case pairs the chosen party with three independent enemy draws on ordinary waves. Even waves draw one species for the boss.
+- Each new encounter draws one of the 24 battle backgrounds. Continue restores the saved enemies and background.
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
 - New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.

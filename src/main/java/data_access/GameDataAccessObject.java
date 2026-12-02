@@ -4,6 +4,8 @@ import rendering.BattleArt;
 import entity.Battle;
 import entity.Fighter;
 import entity.HeroDefinition;
+import entity.EnemyDefinition;
+import use_case.encounter.Encounter;
 import entity.ItemKind;
 import use_case.save_load.GameState;
 
@@ -31,11 +33,8 @@ import java.nio.file.Path;
 
 import java.time.Duration;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Loads characters, enemies, backgrounds, and animations
@@ -75,30 +74,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     private static final Path CACHE =
             Path.of("superpowers-cache");
 
-    // 0 = random background.
-    private static final int BACKGROUND = 0;
-
     private static final Map<HeroDefinition, Integer> SKILL_EFFECTS = Map.of(
             HeroDefinition.WARRIOR, 2, HeroDefinition.PALADIN, 8, HeroDefinition.MAGE, 11,
             HeroDefinition.BOWMAN, 3, HeroDefinition.WIZARD, 1);
-
-    private static final String[] ENEMY_FOLDERS = {
-            "slime",
-            "bat",
-            "mushroom"
-    };
-
-    private static final String[] ENEMY_NAMES = {
-            "Slime",
-            "Bat",
-            "Mushroom"
-    };
-
-    private static final int[][] ENEMY_STATS = {
-            {145, 27, 21, 50},
-            {120, 30, 18, 82},
-            {160, 29, 24, 60}
-    };
 
     private final HttpClient client =
             HttpClient.newBuilder()
@@ -107,92 +85,41 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                     .build();
 
     @Override
-    public GameAssets load() throws Exception {
-        return loadParty(List.of(HeroDefinition.values()));
-    }
-
-    @Override
-    public GameAssets loadParty(List<HeroDefinition> party) throws Exception {
-        int background = BACKGROUND == 0
-                ? ThreadLocalRandom.current().nextInt(1, 25)
-                : BACKGROUND;
-        return load(background, party);
-    }
-
-    @Override
     public GameAssets load(GameState state) throws Exception {
         Battle restored = Battle.restore(state.battle);
-        if (restored.players.size() > HeroDefinition.values().length || restored.enemies.size() > ENEMY_FOLDERS.length) {
+        if (restored.players.size() > 5 || restored.enemies.size() > Encounter.ORDINARY_ENEMIES) {
             throw new IOException("The saved encounter has too many fighters.");
         }
-        GameAssets game = load(state.backgroundId, List.of(HeroDefinition.values()));
-        restoreArt(game, game.battle.players, restored.players);
-        restoreArt(game, game.battle.enemies, restored.enemies);
+        GameAssets game = load(new Encounter(restored, state.backgroundId));
         game.inventory.restore(state.inventory, state.itemsUsed);
-        game.battle = restored;
         return game;
     }
 
-    private void restoreArt(GameAssets game, List<Fighter> templates, List<Fighter> fighters) throws IOException {
-        Map<String, BattleArt.Art> byAssetId = new HashMap<>();
-        for (Fighter fighter : templates) {
-            byAssetId.put(fighter.assetId, game.art.remove(fighter));
-        }
-        for (Fighter fighter : fighters) {
-            BattleArt.Art art = byAssetId.get(fighter.assetId);
-            if (art == null) {
-                throw new IOException("Unsupported fighter asset: " + fighter.assetId);
-            }
-            game.art.put(fighter, art);
-        }
-    }
-
-    private GameAssets load(int background, List<HeroDefinition> party) throws Exception {
+    @Override
+    public GameAssets load(Encounter encounter) throws Exception {
         GameAssets game = new GameAssets();
+        game.battle = encounter.battle;
+        game.backgroundId = encounter.backgroundId;
+        game.background = image("backgrounds/" + game.backgroundId + ".png");
 
-        if (background < 1 || background > 24) {
-            throw new IllegalArgumentException(
-                    "BACKGROUND must be 0 or between 1 and 24."
-            );
+        Map<String, BattleArt.Art> byId = new HashMap<>();
+        for (Fighter hero : game.battle.players) {
+            BattleArt.Art art = byId.get(hero.assetId);
+            if (art == null) {
+                art = loadHeroArt(hero.assetId);
+                byId.put(hero.assetId, art);
+            }
+            game.art.put(hero, art);
         }
-
-        game.backgroundId = background;
-        game.background = image(
-                "backgrounds/" + background + ".png"
-        );
-
-        List<Fighter> heroes = new ArrayList<>();
-        List<Fighter> enemies = new ArrayList<>();
-
-        for (HeroDefinition hero : party) {
-            Fighter fighter = hero.createFighter();
-            BattleArt.Art art = loadArt("char/" + hero.id + "/", hero != HeroDefinition.WARRIOR);
-            art.skillEffect = gif("fx/" + SKILL_EFFECTS.get(hero) + ".gif");
-            heroes.add(fighter);
-            game.art.put(fighter, art);
+        byId.clear();
+        for (Fighter enemy : game.battle.enemies) {
+            BattleArt.Art art = byId.get(enemy.assetId);
+            if (art == null) {
+                art = loadEnemyArt(enemy.assetId);
+                byId.put(enemy.assetId, art);
+            }
+            game.art.put(enemy, art);
         }
-
-        for (int i = 0; i < ENEMY_FOLDERS.length; i++) {
-
-            Fighter fighter = createFighter(
-                    ENEMY_NAMES[i],
-                    false,
-                    ENEMY_STATS[i],
-                    ENEMY_FOLDERS[i]
-            );
-
-            BattleArt.Art art = loadArt(
-                    "monster/" + ENEMY_FOLDERS[i] + "/",
-                    false
-            );
-
-            art.mirror = false;
-
-            enemies.add(fighter);
-            game.art.put(fighter, art);
-        }
-
-        game.battle = new Battle(heroes, enemies);
 
         ItemCatalog catalog = new ItemCatalog();
 
@@ -260,22 +187,24 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         );
     }
 
-    private Fighter createFighter(
-            String name,
-            boolean player,
-            int[] stats,
-            String assetId) {
+    private BattleArt.Art loadHeroArt(String id) throws Exception {
+        for (HeroDefinition hero : HeroDefinition.values()) {
+            if (hero.id.equals(id)) {
+                BattleArt.Art art = loadArt("char/" + id + "/", hero != HeroDefinition.WARRIOR);
+                art.skillEffect = gif("fx/" + SKILL_EFFECTS.get(hero) + ".gif");
+                return art;
+            }
+        }
+        throw new IOException("Unsupported hero asset: " + id);
+    }
 
-        return new Fighter(
-                name,
-                player,
-                stats[0],
-                stats[1],
-                stats[2],
-                stats[3],
-                false,
-                assetId
-        );
+    private BattleArt.Art loadEnemyArt(String id) throws Exception {
+        for (EnemyDefinition enemy : EnemyDefinition.values()) {
+            if (enemy.id.equals(id)) {
+                return loadArt("monster/" + id + "/", false);
+            }
+        }
+        throw new IOException("Unsupported enemy asset: " + id);
     }
 
     private BattleArt.Art loadArt(
