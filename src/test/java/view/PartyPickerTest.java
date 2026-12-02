@@ -113,6 +113,51 @@ class PartyPickerTest {
         });
     }
 
+    @Test void synergyLabelsFollowActualSlotsThroughEditsAndMatchBattle() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            PartyViewModel model = new PartyViewModel();
+            List<HeroDefinition> confirmed = new ArrayList<>();
+            PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
+                    new PartyPresenter(model, confirmed::addAll))), model, () -> {});
+            List<AbstractButton> buttons = new ArrayList<>();
+            collectButtons(picker, buttons);
+            click(buttons, "card-warrior", "Add to Team", "card-Wizard");
+            assertTrue(model.synergies().isEmpty());
+            click(buttons, "card-warrior", "Place in Slot", "slot-4");
+            assertLabel(picker, "Warrior pair  \u00b7  +10% attack");
+            click(buttons, "card-Wizard", "Add to Team", "Add to Team");
+            assertLabel(picker, "Wizard pair  \u00b7  +5% attack, +5% skill damage");
+            String combined = model.combinedBonus();
+            click(buttons, "slot-0", "Swap Slots", "slot-1", "Start Battle");
+            var battle = new use_case.encounter.EncounterInteractor(bound -> 0).start(confirmed).battle;
+            assertLabel(picker, "Combined  \u00b7  +" + battle.formation.attackPercent
+                    + "% attack, +" + battle.formation.skillDamagePercent + "% skill damage");
+            assertEquals(combined, model.combinedBonus());
+            click(buttons, "card-warrior", "Place in Slot", "slot-0");
+            assertEquals(List.of("Warrior pair  \u00b7  +10% attack"), model.synergies());
+            assertTrue(model.combinedBonus().isEmpty());
+            click(buttons, "Add to Team");
+            assertLabel(picker, "Warrior 2 pairs  \u00b7  +20% attack");
+            click(buttons, "slot-0", "Remove from Team", "slot-0", "Remove from Team",
+                    "slot-2", "Remove from Team");
+            assertTrue(model.synergies().isEmpty());
+            assertLabel(picker, "Choose two heroes of the same type to activate a bonus.");
+        });
+    }
+
+    private static void assertLabel(Container root, String text) {
+        List<String> labels = new ArrayList<>();
+        collectLabels(root, labels);
+        assertTrue(labels.contains(text), () -> "Missing " + text + " in " + labels);
+    }
+
+    private static void collectLabels(Container root, List<String> labels) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JLabel) labels.add(((JLabel) child).getText());
+            else if (child instanceof Container) collectLabels((Container) child, labels);
+        }
+    }
+
     private static void click(List<AbstractButton> buttons, String... labels) {
         for (String label : labels) {
             AbstractButton control = button(buttons, label);

@@ -12,5 +12,7 @@ public final class PartyController {
 
     public void viewRoster() { input.viewRoster(); }
 
+    public void preview(List<String> ids) { input.preview(ids); }
+
     public void confirm(List<String> ids) { input.confirm(ids); }
 }

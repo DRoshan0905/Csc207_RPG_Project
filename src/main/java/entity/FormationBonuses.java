@@ -32,6 +32,11 @@ public final class FormationBonuses {
         return new FormationBonuses(counts);
     }
 
+    /** Contribution of one active hero type to this formation's total. */
+    public FormationBonuses contributionOf(HeroDefinition hero) {
+        return new FormationBonuses(Map.of(hero, pairsOf(hero)));
+    }
+
     public int pairsOf(HeroDefinition hero) {
         return pairs.getOrDefault(hero, 0);
     }
