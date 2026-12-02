@@ -3,6 +3,7 @@ package data_access;
 import rendering.BattleArt;
 import entity.Battle;
 import entity.Fighter;
+import entity.HeroDefinition;
 import entity.ItemKind;
 import use_case.save_load.GameState;
 
@@ -77,30 +78,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     // 0 = random background.
     private static final int BACKGROUND = 0;
 
-    private static final String[] HERO_FOLDERS = {
-            "warrior",
-            "paladin",
-            "mage",
-            "bowman",
-            "Wizard"
-    };
-
-    private static final String[] HERO_NAMES = {
-            "Warrior",
-            "Paladin",
-            "Mage",
-            "Bowman",
-            "Wizard"
-    };
-
-    // HP, attack, defense, speed.
-    private static final int[][] HERO_STATS = {
-            {160, 34, 24, 75},
-            {180, 29, 32, 55},
-            {125, 40, 18, 70},
-            {135, 33, 20, 90},
-            {130, 38, 19, 65}
-    };
+    private static final Map<HeroDefinition, Integer> SKILL_EFFECTS = Map.of(
+            HeroDefinition.WARRIOR, 2, HeroDefinition.PALADIN, 8, HeroDefinition.MAGE, 11,
+            HeroDefinition.BOWMAN, 3, HeroDefinition.WIZARD, 1);
 
     private static final String[] ENEMY_FOLDERS = {
             "slime",
@@ -128,19 +108,24 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
     @Override
     public GameAssets load() throws Exception {
+        return loadParty(List.of(HeroDefinition.values()));
+    }
+
+    @Override
+    public GameAssets loadParty(List<HeroDefinition> party) throws Exception {
         int background = BACKGROUND == 0
                 ? ThreadLocalRandom.current().nextInt(1, 25)
                 : BACKGROUND;
-        return load(background);
+        return load(background, party);
     }
 
     @Override
     public GameAssets load(GameState state) throws Exception {
         Battle restored = Battle.restore(state.battle);
-        if (restored.players.size() > HERO_FOLDERS.length || restored.enemies.size() > ENEMY_FOLDERS.length) {
+        if (restored.players.size() > HeroDefinition.values().length || restored.enemies.size() > ENEMY_FOLDERS.length) {
             throw new IOException("The saved encounter has too many fighters.");
         }
-        GameAssets game = load(state.backgroundId);
+        GameAssets game = load(state.backgroundId, List.of(HeroDefinition.values()));
         restoreArt(game, game.battle.players, restored.players);
         restoreArt(game, game.battle.enemies, restored.enemies);
         game.inventory.restore(state.inventory, state.itemsUsed);
@@ -162,7 +147,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         }
     }
 
-    private GameAssets load(int background) throws Exception {
+    private GameAssets load(int background, List<HeroDefinition> party) throws Exception {
         GameAssets game = new GameAssets();
 
         if (background < 1 || background > 24) {
@@ -179,28 +164,12 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         List<Fighter> heroes = new ArrayList<>();
         List<Fighter> enemies = new ArrayList<>();
 
-        for (int i = 0; i < HERO_FOLDERS.length; i++) {
-
-            Fighter fighter = createFighter(
-                    HERO_NAMES[i],
-                    true,
-                    HERO_STATS[i],
-                    HERO_FOLDERS[i]
-            );
-
-            BattleArt.Art art = loadArt(
-                    "char/" + HERO_FOLDERS[i] + "/",
-                    i != 0
-            );
-
-            art.mirror = false;
-
+        for (HeroDefinition hero : party) {
+            Fighter fighter = hero.createFighter();
+            BattleArt.Art art = loadArt("char/" + hero.id + "/", hero != HeroDefinition.WARRIOR);
+            art.skillEffect = gif("fx/" + SKILL_EFFECTS.get(hero) + ".gif");
             heroes.add(fighter);
             game.art.put(fighter, art);
-
-            int[] skillEffects = {2, 8, 11, 3, 1};
-            //Order: Warrior, Paladin, Mage, Bowman, Wizard.
-            art.skillEffect = gif("fx/" + skillEffects[i] + ".gif");
         }
 
         for (int i = 0; i < ENEMY_FOLDERS.length; i++) {

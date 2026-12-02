@@ -110,6 +110,9 @@ public final class GameWindow extends JFrame {
     }
 
     public void setLoading(boolean loading, boolean continuing) {
+        if (getContentPane() instanceof PartyPicker) {
+            ((PartyPicker) getContentPane()).setLoading(loading);
+        }
         if (loading) {
             setBusy(true, continuing ? "Loading saved battle..." : "Loading battle...");
         } else if (view == null) {
