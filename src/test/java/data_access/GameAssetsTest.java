@@ -17,7 +17,8 @@ class GameAssetsTest {
     void nextWaveUsesThePartyInventoryAndTheNewEncountersEnemyArt() {
         Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 80);
         Fighter slime = new Fighter("Slime", false, 10, 10, 5, 50);
-        Fighter bat = new Fighter("Bat", false, 50, 15, 8, 60);
+        Fighter bat = entity.EnemyDefinition.BAT.createFighter();
+        Fighter mushroom = entity.EnemyDefinition.MUSHROOM.createFighter();
         GameAssets previous = new GameAssets();
         previous.battle = new Battle(List.of(hero), List.of(slime));
         previous.inventory = new Inventory();
@@ -29,11 +30,12 @@ class GameAssetsTest {
         previous.battle.attack(slime);
 
         GameAssets encounter = new GameAssets();
-        encounter.battle = new Battle(List.of(), List.of(bat));
+        encounter.battle = new Battle(List.of(), List.of(mushroom, bat));
         encounter.inventory = new Inventory();
         BattleArt.Art batArt = new BattleArt.Art();
         encounter.art.put(bat, batArt);
-        Battle next = new WaveProgression().nextWave(previous.battle, encounter.battle.enemies);
+        encounter.art.put(mushroom, new BattleArt.Art());
+        Battle next = new WaveProgression().nextWave(previous.battle, List.of(bat));
         encounter.useNextBattle(next, previous);
 
         assertSame(next, encounter.battle);

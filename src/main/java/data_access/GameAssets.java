@@ -42,8 +42,12 @@ public class GameAssets {
         for (Fighter hero : next.players) {
             nextArt.put(hero, previous.art.get(hero));
         }
-        for (int i = 0; i < next.enemies.size(); i++) {
-            nextArt.put(next.enemies.get(i), art.get(battle.enemies.get(i)));
+        Map<String, Art> bySpecies = new HashMap<>();
+        for (Fighter enemy : battle.enemies) {
+            bySpecies.put(enemy.assetId, art.get(enemy));
+        }
+        for (Fighter enemy : next.enemies) {
+            nextArt.put(enemy, bySpecies.get(enemy.assetId));
         }
         art.clear();
         art.putAll(nextArt);

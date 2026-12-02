@@ -37,6 +37,8 @@ import interface_adapter.status_effects.StatusEffectsController;
 import interface_adapter.status_effects.StatusEffectsPresenter;
 import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
+import use_case.encounter.EncounterInputBoundary;
+import use_case.encounter.EncounterInteractor;
 import use_case.WaveProgression;
 import use_case.WaveProgressionInputBoundary;
 import use_case.battle_log.ViewBattleLogInteractor;
@@ -73,6 +75,7 @@ public class Main {
 
     private static final int RESULTS_DELAY_MS = 1400;
     private final WaveProgressionInputBoundary waveProgression = new WaveProgression();
+    private final EncounterInputBoundary encounters = new EncounterInteractor(new Random()::nextInt);
     private final Clock clock = Clock.systemUTC();
     private final GameSaveRepository repository = new JsonGameSaveRepository(
             Path.of(System.getProperty("user.home"), ".rpg-project", "save.json"));
@@ -97,7 +100,7 @@ public class Main {
         Container previous = window.getContentPane();
         PartyViewModel model = new PartyViewModel();
         PartyPresenter presenter = new PartyPresenter(model, party ->
-                loadBattle(window, dataAccess, null, false, () -> dataAccess.loadParty(party)));
+                loadBattle(window, dataAccess, null, false, () -> dataAccess.load(encounters.start(party))));
         PartyController controller = new PartyController(new PartyInteractor(presenter));
         window.setContentPane(new PartyPicker(controller, model, () -> {
             window.setContentPane(previous);
@@ -223,7 +226,8 @@ public class Main {
             g.dispose();
 
             BattleResultsView results = new BattleResultsView(resultsViewModel, backdrop,
-                    () -> loadBattle(window, dataAccess, assets, false, dataAccess::load),
+                    () -> loadBattle(window, dataAccess, assets, false,
+                            () -> dataAccess.load(encounters.prepareNextWave(assets.battle))),
                     () -> chooseParty(window, dataAccess),
                     window::requestExit);
             resultsController.showResults();
