@@ -66,6 +66,61 @@ class PartyPickerTest {
         });
     }
 
+    @Test void placesReplacesAndSwapsThenStartsBattleInDisplayedOrder() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<HeroDefinition> confirmed = new ArrayList<>();
+            PartyViewModel model = new PartyViewModel();
+            PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
+                    new PartyPresenter(model, confirmed::addAll))), model, () -> {});
+            List<AbstractButton> buttons = new ArrayList<>();
+            collectButtons(picker, buttons);
+
+            click(buttons, "card-Wizard", "Place in Slot", "slot-4");
+            assertTrue(button(buttons, "slot-4").getText().contains("Wizard"));
+            click(buttons, "card-warrior", "Add to Team", "Add to Team");
+            click(buttons, "card-paladin", "Place in Slot", "slot-0");
+            click(buttons, "card-bowman", "Place in Slot", "slot-2");
+            click(buttons, "card-mage", "Add to Team");
+            assertFalse(button(buttons, "Add to Team").isEnabled());
+
+            click(buttons, "card-warrior", "Place in Slot", "Cancel placement");
+            click(buttons, "slot-0", "Swap Slots", "Cancel swap");
+            click(buttons, "slot-4", "Swap Slots");
+            picker.setLoading(true);
+            assertFalse(button(buttons, "slot-0").isEnabled());
+            picker.setLoading(false);
+            click(buttons, "slot-0", "Start Battle");
+            var battle = new use_case.encounter.EncounterInteractor(bound -> 0).start(confirmed).battle;
+            assertEquals(List.of("Wizard", "Warrior", "Bowman", "Mage", "Paladin"),
+                    battle.players.stream().map(f -> f.name).collect(java.util.stream.Collectors.toList()));
+        });
+    }
+
+    @Test void sparseTeamSkipsEmptySlotsAndRemovalClosesGaps() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<HeroDefinition> confirmed = new ArrayList<>();
+            PartyViewModel model = new PartyViewModel();
+            PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
+                    new PartyPresenter(model, confirmed::addAll))), model, () -> {});
+            List<AbstractButton> buttons = new ArrayList<>();
+            collectButtons(picker, buttons);
+            click(buttons, "card-warrior", "Place in Slot", "slot-2",
+                    "card-mage", "Place in Slot", "slot-4", "Start Battle");
+            assertEquals(List.of(HeroDefinition.WARRIOR, HeroDefinition.MAGE), confirmed);
+            click(buttons, "slot-2", "Remove from Team");
+            assertTrue(button(buttons, "slot-0").getText().contains("Mage"));
+            assertFalse(button(buttons, "slot-4").isEnabled());
+        });
+    }
+
+    private static void click(List<AbstractButton> buttons, String... labels) {
+        for (String label : labels) {
+            AbstractButton control = button(buttons, label);
+            assertTrue(control.isVisible() && control.isEnabled(), label);
+            control.doClick(0);
+        }
+    }
+
     private static AbstractButton button(List<AbstractButton> buttons, String label) {
         return buttons.stream().filter(b -> label.equals(b.getName()) || label.equals(b.getText()))
                 .findFirst().orElseThrow();

@@ -8,6 +8,7 @@ import javax.swing.*;
 import javax.swing.border.Border;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,12 +17,16 @@ import java.util.stream.Collectors;
 
 public final class PartyPicker extends JPanel {
     private static final int CAPACITY = 5;
-    private final List<Row> team = new ArrayList<>();
+    private enum SlotAction { SELECT, PLACE, SWAP }
+    private SlotAction action = SlotAction.SELECT;
+    private final List<Row> team = new ArrayList<>(Collections.nCopies(CAPACITY, null));
     private final List<JButton> slots = new ArrayList<>();
     private final Map<Row, JButton> cards = new HashMap<>();
     private final Map<Row, ImageIcon> portraits = new HashMap<>();
     private final Map<Row, ImageIcon> illustrations = new HashMap<>();
     private final JButton add = GameWindowStyle.button("Add to Team", true);
+    private final JButton place = GameWindowStyle.button("Place in Slot", false);
+    private final JButton swap = GameWindowStyle.button("Swap Slots", false);
     private final JButton remove = GameWindowStyle.button("Remove from Team", false);
     private final JButton start = GameWindowStyle.button("Start Battle", true);
     private final JButton back = GameWindowStyle.button("Back", false);
@@ -63,7 +68,7 @@ public final class PartyPicker extends JPanel {
         add(footer, BorderLayout.SOUTH);
         back.addActionListener(event -> onBack.run());
         start.addActionListener(event -> {
-            controller.confirm(team.stream().map(row -> row.id).collect(Collectors.toList()));
+            controller.confirm(team.stream().filter(Objects::nonNull).map(row -> row.id).collect(Collectors.toList()));
             if (!model.error().isEmpty()) count.setText(model.error());
         });
         refresh();
@@ -79,20 +84,20 @@ public final class PartyPicker extends JPanel {
             slot.setName("slot-" + i);
             slot.setHorizontalAlignment(SwingConstants.LEFT);
             slot.setIconTextGap(12);
-            slot.addActionListener(event -> {
-                activeSlot = index;
-                select(team.get(index));
-            });
+            slot.addActionListener(event -> chooseSlot(index));
             slots.add(slot);
             stack.add(slot);
         }
         remove.addActionListener(event -> {
             team.remove(activeSlot);
+            team.removeIf(Objects::isNull);
+            while (team.size() < CAPACITY) team.add(null);
             activeSlot = -1;
             refresh();
         });
         panel.add(stack, BorderLayout.CENTER);
-        panel.add(remove, BorderLayout.SOUTH);
+        swap.addActionListener(event -> toggleAction(SlotAction.SWAP));
+        panel.add(actions(remove, swap), BorderLayout.SOUTH);
         return panel;
     }
 
@@ -112,19 +117,45 @@ public final class PartyPicker extends JPanel {
             card.setName("card-" + hero.id);
             card.addActionListener(event -> {
                 activeSlot = -1;
+                action = SlotAction.SELECT;
                 select(hero);
             });
             cards.put(hero, card);
             grid.add(card);
         }
         add.addActionListener(event -> {
-            team.add(selected);
+            team.set(team.indexOf(null), selected);
             activeSlot = -1;
             refresh();
         });
         panel.add(grid, BorderLayout.CENTER);
-        panel.add(add, BorderLayout.SOUTH);
+        place.addActionListener(event -> toggleAction(SlotAction.PLACE));
+        panel.add(actions(add, place), BorderLayout.SOUTH);
         return panel;
+    }
+
+    private static JPanel actions(JButton first, JButton second) {
+        JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 4));
+        buttons.setOpaque(false);
+        buttons.add(first);
+        buttons.add(second);
+        return buttons;
+    }
+
+    private void toggleAction(SlotAction requested) {
+        action = action == requested ? SlotAction.SELECT : requested;
+        refresh();
+    }
+
+    private void chooseSlot(int index) {
+        if (action == SlotAction.PLACE) {
+            team.set(index, selected);
+        } else if (action == SlotAction.SWAP) {
+            Collections.swap(team, activeSlot, index);
+        }
+        action = SlotAction.SELECT;
+        activeSlot = index;
+        select(team.get(index));
     }
 
     private JPanel detailPanel() {
@@ -188,13 +219,16 @@ public final class PartyPicker extends JPanel {
     }
 
     private void refresh() {
+        int occupied = CAPACITY - Collections.frequency(team, null);
+        boolean choosing = action != SlotAction.SELECT;
         for (int i = 0; i < CAPACITY; i++) {
             JButton slot = slots.get(i);
-            boolean filled = i < team.size();
+            boolean filled = team.get(i) != null;
             String position = i == 0 ? "Front" : Integer.toString(i + 1);
             slot.setText(position + "   " + (filled ? team.get(i).name : "Empty"));
             slot.setIcon(filled ? portraits.get(team.get(i)) : null);
-            slot.setEnabled(filled && !loading);
+            slot.setEnabled(!loading && (filled || action == SlotAction.PLACE));
+            slot.setToolTipText(action == SlotAction.PLACE && filled ? "Replace " + team.get(i).name : null);
             slot.setBorder(filled ? outline(i == activeSlot) : BorderFactory.createCompoundBorder(
                     BorderFactory.createDashedBorder(GameWindowStyle.BORDER),
                     BorderFactory.createEmptyBorder(4, 8, 4, 8)));
@@ -204,12 +238,21 @@ public final class PartyPicker extends JPanel {
             card.setBorder(outline(hero == selected));
         });
         add.setVisible(selected != null);
-        add.setEnabled(!loading && selected != null && team.size() < CAPACITY);
+        add.setEnabled(!loading && selected != null && !choosing && occupied < CAPACITY);
+        place.setVisible(selected != null && action != SlotAction.SWAP);
+        place.setEnabled(!loading);
+        place.setText(action == SlotAction.PLACE ? "Cancel placement" : "Place in Slot");
+        swap.setVisible(activeSlot >= 0 && occupied >= 2 && action != SlotAction.PLACE);
+        swap.setEnabled(!loading);
+        swap.setText(action == SlotAction.SWAP ? "Cancel swap" : "Swap Slots");
         remove.setVisible(activeSlot >= 0);
-        remove.setEnabled(!loading && activeSlot >= 0);
-        start.setEnabled(!loading && !team.isEmpty());
+        remove.setEnabled(!loading && !choosing && activeSlot >= 0);
+        start.setEnabled(!loading && !choosing && occupied > 0);
         back.setEnabled(!loading);
-        count.setText(loading ? "Loading battle..." : team.size() + " / 5 heroes");
+        String prompt = occupied + " / 5 heroes";
+        if (action == SlotAction.PLACE) prompt = "Choose an empty slot or replace a hero.";
+        if (action == SlotAction.SWAP) prompt = "Choose the teammate to swap with.";
+        count.setText(loading ? "Loading battle..." : prompt);
         revalidate();
         repaint();
     }
