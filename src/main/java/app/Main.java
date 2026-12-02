@@ -5,6 +5,12 @@ import data_access.GameDataAccessInterface;
 import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
 import entity.Battle;
+import interface_adapter.party.PartyController;
+import interface_adapter.party.PartyPresenter;
+import interface_adapter.party.PartyViewModel;
+import use_case.party_management.PartyInteractor;
+import java.awt.Container;
+import java.util.concurrent.Callable;
 import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
@@ -58,18 +64,31 @@ public class Main {
             GameDataAccessInterface dataAccess = new GameDataAccessObject();
             GameWindow window = new GameWindow();
             window.setMinimumSize(new Dimension(1120, 700));
-            window.showTitleMenu(() -> loadBattle(window, dataAccess, null),
-                    () -> loadBattle(window, dataAccess, null, true));
+            window.showTitleMenu(() -> chooseParty(window, dataAccess),
+                    () -> loadBattle(window, dataAccess, null, true, () -> dataAccess.load(window.loadSavedGame())));
         });
     }
 
-    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
-                                   GameAssets previous) {
-        loadBattle(window, dataAccess, previous, false);
+    private static void chooseParty(GameWindow window, GameDataAccessInterface dataAccess) {
+        if (window.isBusy()) {
+            return;
+        }
+        Container previous = window.getContentPane();
+        PartyViewModel model = new PartyViewModel();
+        PartyPresenter presenter = new PartyPresenter(model, party ->
+                loadBattle(window, dataAccess, null, false, () -> dataAccess.loadParty(party)));
+        PartyController controller = new PartyController(new PartyInteractor(presenter));
+        window.setContentPane(new PartyPicker(controller, model, () -> {
+            window.setContentPane(previous);
+            window.validate();
+            window.repaint();
+        }));
+        window.validate();
+        window.repaint();
     }
 
     private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
-                                   GameAssets previous, boolean continuing) {
+                                   GameAssets previous, boolean continuing, Callable<GameAssets> load) {
         if (window.isBusy()) {
             return;
         }
@@ -77,7 +96,7 @@ public class Main {
         new SwingWorker<GameAssets, Void>() {
             @Override
             protected GameAssets doInBackground() throws Exception {
-                return continuing ? dataAccess.load(window.loadSavedGame()) : dataAccess.load();
+                return load.call();
             }
 
             @Override
@@ -180,8 +199,8 @@ public class Main {
             g.dispose();
 
             BattleResultsView results = new BattleResultsView(resultsViewModel, backdrop,
-                    () -> loadBattle(window, dataAccess, assets),
-                    () -> loadBattle(window, dataAccess, null),
+                    () -> loadBattle(window, dataAccess, assets, false, dataAccess::load),
+                    () -> chooseParty(window, dataAccess),
                     window::requestExit);
             resultsController.showResults();
             window.setContentPane(window.withSaveControls(results));

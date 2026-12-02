@@ -1,0 +1,216 @@
+package app;
+
+import interface_adapter.party.PartyController;
+import interface_adapter.party.PartyViewModel;
+import interface_adapter.party.PartyViewModel.Row;
+
+import javax.swing.*;
+import javax.swing.border.Border;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+final class PartyPicker extends JPanel {
+    private static final int CAPACITY = 5;
+    private final List<Row> team = new ArrayList<>();
+    private final List<JButton> slots = new ArrayList<>();
+    private final Map<Row, JButton> cards = new HashMap<>();
+    private final Map<Row, ImageIcon> portraits = new HashMap<>();
+    private final Map<Row, ImageIcon> illustrations = new HashMap<>();
+    private final JButton add = GameWindowStyle.button("Add to Team", true);
+    private final JButton remove = GameWindowStyle.button("Remove from Team", false);
+    private final JButton start = GameWindowStyle.button("Start Battle", true);
+    private final JButton back = GameWindowStyle.button("Back", false);
+    private final JLabel count = label("", 14);
+    private final JLabel artwork = new JLabel("", SwingConstants.CENTER);
+    private final JLabel name = label("Select a hero", 22);
+    private final JLabel[] stats = new JLabel[4];
+    private Row selected;
+    private int activeSlot = -1;
+    private boolean loading;
+
+    PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
+        super(new BorderLayout(12, 14));
+        setBackground(GameWindowStyle.BACKGROUND);
+        setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
+        add(label("Build your party", 26), BorderLayout.NORTH);
+
+        JPanel columns = new JPanel(new GridBagLayout());
+        columns.setOpaque(false);
+        controller.viewRoster();
+        JPanel[] panels = {teamPanel(), rosterPanel(model.rows()), detailPanel()};
+        double[] widths = {.29, .43, .28};
+        for (int i = 0; i < panels.length; i++) {
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = i;
+            c.weightx = widths[i];
+            c.weighty = 1;
+            c.fill = GridBagConstraints.BOTH;
+            c.insets = new Insets(0, i == 0 ? 0 : 6, 0, i == 2 ? 0 : 6);
+            columns.add(panels[i], c);
+        }
+        add(columns, BorderLayout.CENTER);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        footer.setOpaque(false);
+        footer.add(count);
+        footer.add(back);
+        footer.add(start);
+        add(footer, BorderLayout.SOUTH);
+        back.addActionListener(event -> onBack.run());
+        start.addActionListener(event -> {
+            controller.confirm(team.stream().map(row -> row.id).collect(Collectors.toList()));
+            if (!model.error().isEmpty()) count.setText(model.error());
+        });
+        refresh();
+    }
+
+    private JPanel teamPanel() {
+        JPanel panel = column("Your team");
+        JPanel stack = new JPanel(new GridLayout(CAPACITY, 1, 0, 7));
+        stack.setOpaque(false);
+        for (int i = 0; i < CAPACITY; i++) {
+            final int index = i;
+            JButton slot = GameWindowStyle.button("", false);
+            slot.setName("slot-" + i);
+            slot.setHorizontalAlignment(SwingConstants.LEFT);
+            slot.setIconTextGap(12);
+            slot.addActionListener(event -> {
+                activeSlot = index;
+                select(team.get(index));
+            });
+            slots.add(slot);
+            stack.add(slot);
+        }
+        remove.addActionListener(event -> {
+            team.remove(activeSlot);
+            activeSlot = -1;
+            refresh();
+        });
+        panel.add(stack, BorderLayout.CENTER);
+        panel.add(remove, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private JPanel rosterPanel(List<Row> roster) {
+        JPanel panel = column("Hero selection");
+        JPanel grid = new JPanel(new GridLayout(0, 2, 8, 8));
+        grid.setOpaque(false);
+        for (Row hero : roster) {
+            ImageIcon source = new ImageIcon(Objects.requireNonNull(
+                    PartyPicker.class.getResource("/party/" + hero.id + ".png")));
+            portraits.put(hero, scaled(source, 48, 40));
+            illustrations.put(hero, scaled(source, 184, 150));
+            JButton card = GameWindowStyle.button("", false);
+            card.setIcon(scaled(source, 108, 80));
+            card.setToolTipText(hero.name);
+            card.getAccessibleContext().setAccessibleName(hero.name);
+            card.setName("card-" + hero.id);
+            card.addActionListener(event -> {
+                activeSlot = -1;
+                select(hero);
+            });
+            cards.put(hero, card);
+            grid.add(card);
+        }
+        add.addActionListener(event -> {
+            team.add(selected);
+            activeSlot = -1;
+            refresh();
+        });
+        panel.add(grid, BorderLayout.CENTER);
+        panel.add(add, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private JPanel detailPanel() {
+        JPanel panel = column("Selected hero");
+        JPanel details = new JPanel(new GridLayout(0, 1, 0, 4));
+        details.setOpaque(false);
+        details.add(name);
+        String[] labels = {"HP", "Attack", "Defense", "Speed"};
+        for (int i = 0; i < labels.length; i++) {
+            JPanel line = new JPanel(new BorderLayout());
+            line.setOpaque(false);
+            line.add(label(labels[i], 15), BorderLayout.WEST);
+            stats[i] = label("?", 17);
+            line.add(stats[i], BorderLayout.EAST);
+            details.add(line);
+        }
+        panel.add(artwork, BorderLayout.CENTER);
+        panel.add(details, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private void select(Row hero) {
+        selected = hero;
+        artwork.setIcon(illustrations.get(hero));
+        name.setText(hero.name);
+        int[] values = {hero.hp, hero.attack, hero.defense, hero.speed};
+        for (int i = 0; i < values.length; i++) stats[i].setText(Integer.toString(values[i]));
+        refresh();
+    }
+
+    private static ImageIcon scaled(ImageIcon source, int width, int height) {
+        double scale = Math.min((double) width / source.getIconWidth(), (double) height / source.getIconHeight());
+        return new ImageIcon(source.getImage().getScaledInstance((int) (source.getIconWidth() * scale),
+                (int) (source.getIconHeight() * scale), Image.SCALE_REPLICATE));
+    }
+
+    private static JPanel column(String title) {
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setBackground(GameWindowStyle.PANEL);
+        panel.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+        panel.add(label(title, 19), BorderLayout.NORTH);
+        return panel;
+    }
+
+    private static JLabel label(String text, int size) {
+        JLabel label = new JLabel(text);
+        label.setForeground(GameWindowStyle.TEXT);
+        label.setFont(label.getFont().deriveFont((float) size));
+        return label;
+    }
+
+    private static Border outline(boolean selected) {
+        return BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(
+                selected ? GameWindowStyle.ACCENT : GameWindowStyle.BORDER, selected ? 3 : 1),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8));
+    }
+
+    void setLoading(boolean value) {
+        loading = value;
+        refresh();
+    }
+
+    private void refresh() {
+        for (int i = 0; i < CAPACITY; i++) {
+            JButton slot = slots.get(i);
+            boolean filled = i < team.size();
+            String position = i == 0 ? "Front" : Integer.toString(i + 1);
+            slot.setText(position + "   " + (filled ? team.get(i).name : "Empty"));
+            slot.setIcon(filled ? portraits.get(team.get(i)) : null);
+            slot.setEnabled(filled && !loading);
+            slot.setBorder(filled ? outline(i == activeSlot) : BorderFactory.createCompoundBorder(
+                    BorderFactory.createDashedBorder(GameWindowStyle.BORDER),
+                    BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        }
+        cards.forEach((hero, card) -> {
+            card.setEnabled(!loading);
+            card.setBorder(outline(hero == selected));
+        });
+        add.setVisible(selected != null);
+        add.setEnabled(!loading && selected != null && team.size() < CAPACITY);
+        remove.setVisible(activeSlot >= 0);
+        remove.setEnabled(!loading && activeSlot >= 0);
+        start.setEnabled(!loading && !team.isEmpty());
+        back.setEnabled(!loading);
+        count.setText(loading ? "Loading battle..." : team.size() + " / 5 heroes");
+        revalidate();
+        repaint();
+    }
+}

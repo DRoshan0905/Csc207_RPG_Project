@@ -7,7 +7,7 @@ Team Members
 - Sadiqn
 Project Description
 Domain
-A Java Swing turn-based role-playing game (RPG) battle application. A party of five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
+A Java Swing turn-based role-playing game (RPG) battle application. A party selected from five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) fights three enemies (Slime, Bat, and Mushroom). Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
 The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 User Stories
@@ -16,7 +16,7 @@ Team Member	MVP Use Case
 Roshan Dahal	Combat actions, targeting, damage, defending, skills, and battle presentation
 Ryder Lin	To be confirmed
 Nina Li	To be confirmed
-sadiqn	To be confirmed
+sadiqn	View available fighters and confirm the battle party
 
 
 Entities
@@ -74,7 +74,9 @@ Steps
 1. Clone this repository and open the project in IntelliJ IDEA.
 2. Allow Maven to import the pom.xml project.
 3. Run src/main/java/app/Main.java (the app.Main class).
-4. Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. In the item menu, use Up/Down (or the ▲/▼ buttons) to move through the list and Enter to pick an item; then choose its target with Left/Right or the mouse and press Enter, just like an attack. Escape goes back a step. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
+4. Choose **New Game** to view the five available heroes and their starting HP, attack, defense, and speed. Select a hero card and use **Add to Team** to fill the next slot. Build a team of one to five, including repeated hero types. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to close the gap. Press **Start Battle** to use your team in slot order. **Next Wave** carries this party forward, **Continue** restores the saved lineup, and **Play Again** opens a fresh picker.
+
+   Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. In the item menu, use Up/Down (or the ▲/▼ buttons) to move through the list and Enter to pick an item; then choose its target with Left/Right or the mouse and press Enter, just like an attack. Escape goes back a step. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
 5. When a battle ends, a results screen shows victory, defeat or escape, with turns taken, items used, heroes standing and enemies defeated. After a victory, click **Next Wave** to continue; your party and remaining items carry forward. **Play Again** starts a new run from wave 1, and **Quit** closes the game.
 6. Defeated enemies may drop an item (for example "Slime dropped a Potion!"), which goes straight into the party's inventory and carries over between waves. Each enemy type has its own drop table in `DropTableCatalog`, and bosses always drop a Super Potion or Revive.
 7. Use **Save** or **Save & Exit** to write a checkpoint to `~/.rpg-project/save.json`.
@@ -88,7 +90,7 @@ Run the Maven build from the project root:
 mvn clean test
 The tests in `src/test/java/` cover wave advancement, stat scaling, and inventory carryover.
 Notes
-- Five heroes and three enemies are currently configured in GameDataAccessObject with predefined statistics.
+- HeroDefinition supplies the five selectable heroes and their starting stats. GameDataAccessObject loads the chosen heroes and three predefined enemies.
 - The game chooses a random battle background unless the background constant is changed.
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
