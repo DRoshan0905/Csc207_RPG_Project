@@ -57,6 +57,10 @@ public class EnemyDropsInteractor implements EnemyDropsInputBoundary {
             }
         }
 
-        presenter.prepareSuccessView(new EnemyDropsOutputData(drops));
+        EnemyDropsOutputData output = new EnemyDropsOutputData(drops);
+        if (!drops.isEmpty()) {
+            dataAccess.recordDrops(output.getMessage());
+        }
+        presenter.prepareSuccessView(output);
     }
 }

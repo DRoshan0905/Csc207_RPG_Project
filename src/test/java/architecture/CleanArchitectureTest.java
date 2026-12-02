@@ -145,7 +145,7 @@ class CleanArchitectureTest {
     @Test
     void viewsNeverChangeGameState() throws IOException {
         Pattern mutation = Pattern.compile(
-                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend)\\s*\\(");
+                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend|recordEvent|carryLogFrom)\\s*\\(");
         List<String> bad = new ArrayList<>();
         for (Path file : javaFiles(SRC.resolve("view"))) {
             List<String> lines = Files.readAllLines(file);
@@ -236,6 +236,13 @@ class CleanArchitectureTest {
         assertTrue(EnemyDropsDataAccessInterface.class.isAssignableFrom(EnemyDropsDataAccess.class));
     }
 
+    @Test
+    void battleRenderingDoesNotDependOnStorageOrTheBattleEntity() throws IOException {
+        List<String> bad = importViolations(SRC.resolve("view"), "data_access");
+        bad.addAll(importViolations(SRC.resolve("view/BattleView.java"), "entity.Battle"));
+        assertTrue(bad.isEmpty(), "battle rendering imports storage or the battle entity: " + bad);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static List<String> importViolations(Path root, String... forbidden) throws IOException {
@@ -244,7 +251,7 @@ class CleanArchitectureTest {
             for (String line : Files.readAllLines(file)) {
                 String trimmed = line.trim();
                 for (String outer : forbidden) {
-                    if (trimmed.startsWith("import " + outer + ".")) {
+                    if (trimmed.startsWith("import " + outer + ".") || trimmed.equals("import " + outer + ";")) {
                         found.add(SRC.relativize(file) + ": " + trimmed);
                     }
                 }

@@ -12,14 +12,7 @@ public class RunPresenter implements RunOutputBoundary {
 
     @Override
     public void prepareSuccessView(RunOutputData outputData) {
-        if (outputData.isEscaped()) {
-            viewModel.setMessage(outputData.getRunnerName()
-                    + " led the party away. You escaped!");
-        } else {
-            viewModel.setMessage(outputData.getRunnerName()
-                    + " tried to run (" + outputData.getChancePercent()
-                    + "% chance) but couldn't get away!");
-        }
+        viewModel.setMessage(outputData.getMessage());
         viewModel.fireRunAttempted(outputData.isEscaped());
     }
 

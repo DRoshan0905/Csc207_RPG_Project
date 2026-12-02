@@ -1,20 +1,20 @@
 package view;
 
-import data_access.GameAssets;
+import rendering.BattleArt;
 import entity.Fighter;
 import use_case.Combat;
 
 import java.util.Objects;
 
 public final class AssetAnimationProvider implements AnimationProvider {
-    private final GameAssets assets;
+    private final BattleArt assets;
 
-    public AssetAnimationProvider(GameAssets assets) {
+    public AssetAnimationProvider(BattleArt assets) {
         this.assets = Objects.requireNonNull(assets);
     }
 
     @Override
-    public GameAssets.Clip effect(Combat.AnimationType type, Fighter fighter) {
+    public BattleArt.Clip effect(Combat.AnimationType type, Fighter fighter) {
         if (type == null || fighter == null) {
             return null;
         }
@@ -24,7 +24,7 @@ public final class AssetAnimationProvider implements AnimationProvider {
             case DEFEND:
                 return assets.defendEffect;
             case SKILL:
-                GameAssets.Art art = assets.art.get(fighter);
+                BattleArt.Art art = assets.art.get(fighter);
                 return art == null ? null : art.skillEffect;
             default:
                 return null;

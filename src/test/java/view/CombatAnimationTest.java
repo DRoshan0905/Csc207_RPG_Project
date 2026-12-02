@@ -1,5 +1,6 @@
 package view;
 
+import rendering.BattleArt;
 import data_access.GameAssets;
 import entity.Fighter;
 import org.junit.jupiter.api.Test;
@@ -12,13 +13,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CombatAnimationTest {
 
-    private static GameAssets.Clip clip(int color) {
+    private static BattleArt.Clip clip(int color) {
         BufferedImage image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = image.createGraphics();
         graphics.setColor(new Color(color, true));
         graphics.fillRect(0, 0, 12, 12);
         graphics.dispose();
-        return new GameAssets.Clip(new BufferedImage[]{image}, new int[]{100}, 6, 6);
+        return new BattleArt.Clip(new BufferedImage[]{image}, new int[]{100}, 6, 6);
     }
 
     @Test
@@ -26,7 +27,7 @@ class CombatAnimationTest {
         GameAssets assets = new GameAssets();
         assets.heroAttackEffect = clip(0xFFFF0000);
         assets.enemyAttackEffect = clip(0xFF0000FF);
-        AnimationProvider provider = new AssetAnimationProvider(assets);
+        AnimationProvider provider = new AssetAnimationProvider(assets.visuals());
 
         assertSame(assets.heroAttackEffect,
                 provider.effect(Combat.AnimationType.ATTACK,
@@ -40,7 +41,7 @@ class CombatAnimationTest {
     void defendAnimationUsesShieldEffect() {
         GameAssets assets = new GameAssets();
         assets.defendEffect = clip(0xFF00FF00);
-        AnimationProvider provider = new AssetAnimationProvider(assets);
+        AnimationProvider provider = new AssetAnimationProvider(assets.visuals());
 
         assertSame(assets.defendEffect,
                 provider.effect(Combat.AnimationType.DEFEND,
@@ -52,16 +53,16 @@ class CombatAnimationTest {
         GameAssets assets = new GameAssets();
         Fighter warrior = new Fighter("Warrior", true, 100, 20, 10, 50);
         Fighter paladin = new Fighter("Paladin", true, 100, 20, 10, 50);
-        GameAssets.Art warriorArt = new GameAssets.Art();
-        GameAssets.Art paladinArt = new GameAssets.Art();
+        BattleArt.Art warriorArt = new BattleArt.Art();
+        BattleArt.Art paladinArt = new BattleArt.Art();
         warriorArt.skillEffect = clip(0xFFFF0000);
         paladinArt.skillEffect = clip(0xFF00FFFF);
         assets.art.put(warrior, warriorArt);
         assets.art.put(paladin, paladinArt);
 
-        AnimationProvider provider = new AssetAnimationProvider(assets);
-        GameAssets.Clip warriorIcon = provider.effect(Combat.AnimationType.SKILL, warrior);
-        GameAssets.Clip paladinIcon = provider.effect(Combat.AnimationType.SKILL, paladin);
+        AnimationProvider provider = new AssetAnimationProvider(assets.visuals());
+        BattleArt.Clip warriorIcon = provider.effect(Combat.AnimationType.SKILL, warrior);
+        BattleArt.Clip paladinIcon = provider.effect(Combat.AnimationType.SKILL, paladin);
 
         assertSame(warriorArt.skillEffect, warriorIcon);
         assertSame(paladinArt.skillEffect, paladinIcon);
@@ -70,7 +71,7 @@ class CombatAnimationTest {
 
     @Test
     void animationFramesCanBeRenderedAsButtonIcons() {
-        GameAssets.Clip effect = clip(0xFFFF00FF);
+        BattleArt.Clip effect = clip(0xFFFF00FF);
         BufferedImage canvas = new BufferedImage(40, 40, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = canvas.createGraphics();
         graphics.drawImage(effect.frame(0, false), 8, 8, 25, 25, null);
@@ -81,7 +82,7 @@ class CombatAnimationTest {
 
     @Test
     void missingAnimationIsHandledSafely() {
-        AnimationProvider provider = new AssetAnimationProvider(new GameAssets());
+        AnimationProvider provider = new AssetAnimationProvider(new GameAssets().visuals());
         Fighter hero = new Fighter("Warrior", true, 100, 20, 10, 50);
         assertNull(provider.effect(null, hero));
         assertNull(provider.effect(Combat.AnimationType.SKILL, null));

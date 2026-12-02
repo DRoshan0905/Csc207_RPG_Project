@@ -1,5 +1,6 @@
 package data_access;
 
+import rendering.BattleArt;
 import entity.Battle;
 import entity.Fighter;
 import entity.HealingItem;
@@ -23,14 +24,14 @@ class GameAssetsTest {
         HealingItem potion = new HealingItem("Potion", 30);
         previous.inventory.add(potion, 2);
         previous.inventory.consume(potion);
-        GameAssets.Art heroArt = new GameAssets.Art();
+        BattleArt.Art heroArt = new BattleArt.Art();
         previous.art.put(hero, heroArt);
         previous.battle.attack(slime);
 
         GameAssets encounter = new GameAssets();
         encounter.battle = new Battle(List.of(), List.of(bat));
         encounter.inventory = new Inventory();
-        GameAssets.Art batArt = new GameAssets.Art();
+        BattleArt.Art batArt = new BattleArt.Art();
         encounter.art.put(bat, batArt);
         Battle next = new WaveProgression().nextWave(previous.battle, encounter.battle.enemies);
         encounter.useNextBattle(next, previous);

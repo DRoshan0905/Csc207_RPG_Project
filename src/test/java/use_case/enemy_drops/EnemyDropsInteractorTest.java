@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Random;
@@ -25,6 +26,7 @@ class EnemyDropsInteractorTest {
     private Item potion;
     private DropTable halfPotion;
     private Recorder presenter;
+    private final List<String> recordedDrops = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -59,6 +61,7 @@ class EnemyDropsInteractorTest {
         assertEquals(1, presenter.output.getDrops().size());
         assertEquals("Slime", presenter.output.getDrops().get(0).getEnemyName());
         assertEquals("Potion", presenter.output.getDrops().get(0).getItemName());
+        assertEquals(List.of("Slime dropped a Potion!"), recordedDrops);
     }
 
     @Test
@@ -89,6 +92,7 @@ class EnemyDropsInteractorTest {
 
         assertEquals(2, inventory.count(potion));
         assertTrue(presenter.output.getDrops().isEmpty());
+        assertEquals(List.of("Slime dropped a Potion!"), recordedDrops);
     }
 
     @Test
@@ -144,6 +148,11 @@ class EnemyDropsInteractorTest {
         @Override
         public Inventory getInventory() {
             return inventory;
+        }
+
+        @Override
+        public void recordDrops(String message) {
+            recordedDrops.add(message);
         }
     }
 

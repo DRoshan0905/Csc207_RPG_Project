@@ -52,8 +52,9 @@ public class RunInteractor implements RunInputBoundary {
             battle.next(); // the escape still counts as a turn
         }
 
-        presenter.prepareSuccessView(new RunOutputData(
-                runner.name, escaped, (int) Math.round(chance * 100)));
+        RunOutputData output = new RunOutputData(runner.name, escaped, (int) Math.round(chance * 100));
+        battle.recordEvent(output.getMessage());
+        presenter.prepareSuccessView(output);
     }
 
     /** The chance from 0 to 1 that the party gets away. */

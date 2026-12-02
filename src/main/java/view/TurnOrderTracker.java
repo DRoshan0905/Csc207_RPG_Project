@@ -1,6 +1,6 @@
 package view;
 
-import data_access.GameAssets;
+import rendering.BattleArt;
 import entity.Fighter;
 
 import java.awt.*;
@@ -29,7 +29,7 @@ public final class TurnOrderTracker {
     }
 
     public void draw(Graphics2D graphics, List<Fighter> upcoming,
-                     Map<Fighter, GameAssets.Art> artByFighter,
+                     Map<Fighter, BattleArt.Art> artByFighter,
                      int availableWidth, long elapsedMillis) {
         if (upcoming.isEmpty()) {
             return;
@@ -47,7 +47,7 @@ public final class TurnOrderTracker {
                 g.setStroke(new BasicStroke(i == 0 ? 3f : 1.5f));
                 g.drawRoundRect(box.x, box.y, box.width, box.height, 9, 9);
 
-                GameAssets.Art art = artByFighter.get(fighter);
+                BattleArt.Art art = artByFighter.get(fighter);
                 if (art != null && art.idle != null && box.width >= 65) {
                     art.idle.draw(g, box.x + 25, box.y + 47,
                             34.0 / art.idle.bodyHeight, art.mirror,
