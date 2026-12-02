@@ -10,6 +10,20 @@ Domain
 A Java Swing turn-based role-playing game (RPG) battle application. A party selected from five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) faces three randomly drawn enemies in ordinary waves. Each slot can be a Slime, Bat, or Mushroom, so a species can appear more than once. Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
 
 The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
+### Team formation bonuses
+
+Every two heroes of the same type grant one team-wide bonus, regardless of position. Three of a type give one pair; four or five give two. Bonuses use the selected lineup for the whole run, including defeated heroes.
+
+| Hero pair | Bonus per pair |
+|---|---|
+| Warrior | +10% attack |
+| Paladin | +10% defense |
+| Mage | +10% skill damage |
+| Bowman | +10% speed |
+| Wizard | +5% attack and +5% skill damage |
+
+Percentages for the same stat add together before rounding down. Attack and defense bonuses use the hero's base stat including wave and finishing-blow gains; item bonuses keep their own amounts and caps. Skill damage bonuses apply to the resolved skill hit. Formation bonuses are derived again when loading a save.
+
 User Stories
 
 Team Member	MVP Use Case

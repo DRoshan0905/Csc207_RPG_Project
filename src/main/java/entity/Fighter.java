@@ -23,6 +23,7 @@ public class Fighter implements ItemTarget {
 
     public int hp;
     public boolean guarding;
+    private FormationBonuses formation = FormationBonuses.NONE;
     private int wavesCleared;
     private int finishingBlows;
     private int attackBonus;
@@ -71,6 +72,18 @@ public class Fighter implements ItemTarget {
 
         this.hp = maxHp;
         this.guarding = false;
+    }
+
+    void setFormation(FormationBonuses bonuses) {
+        formation = bonuses;
+    }
+
+    public int getSpeed() {
+        return FormationBonuses.increase(speed, formation.speedPercent);
+    }
+
+    int applySkillBonus(int damage) {
+        return FormationBonuses.increase(damage, formation.skillDamagePercent);
     }
 
     public boolean isBoss() {
@@ -181,9 +194,11 @@ public class Fighter implements ItemTarget {
 
     @Override
     public int getStat(Stat stat) {
-        return getBaseStat(stat)
-                + boosts.getOrDefault(stat, 0)
-                - reductions.getOrDefault(stat, 0);
+        int base = getBaseStat(stat);
+        int percent = stat == Stat.ATTACK ? formation.attackPercent : formation.defensePercent;
+        long effective = (long) FormationBonuses.increase(base, percent)
+                + boosts.getOrDefault(stat, 0) - reductions.getOrDefault(stat, 0);
+        return (int) Math.min(Integer.MAX_VALUE, effective);
     }
 
     @Override

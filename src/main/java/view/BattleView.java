@@ -1788,7 +1788,7 @@ public class BattleView extends JPanel {
         text(
                 g,
                 "SPD "
-                        + fighter.speed,
+                        + fighter.getSpeed(),
 
                 rectangle.x + 9,
                 rectangle.y + 116,

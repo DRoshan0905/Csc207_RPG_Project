@@ -10,7 +10,7 @@ public final class SpeedTurnOrderPolicy implements TurnOrderPolicy {
     public List<Fighter> order(List<Fighter> fighters) {
         Objects.requireNonNull(fighters);
         List<Fighter> result = new ArrayList<>(fighters);
-        result.sort(Comparator.comparingInt((Fighter fighter) -> fighter.speed).reversed());
+        result.sort(Comparator.comparingInt(Fighter::getSpeed).reversed());
         return result;
     }
 }

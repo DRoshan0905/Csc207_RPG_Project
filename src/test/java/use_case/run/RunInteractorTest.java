@@ -24,8 +24,12 @@ class RunInteractorTest {
     void chanceComparesAverageSpeeds() {
         Battle battle = new Battle(List.of(hero(60), hero(40)), List.of(enemy(50)));
 
-        // party 50 vs enemies 50
-        assertEquals(0.5, RunInteractor.escapeChance(battle), 1e-9);
+        // The two Bowmen have effective speeds of 66 and 44.
+        assertEquals(55.0 / 105.0, RunInteractor.escapeChance(battle), 1e-9);
+
+        Fighter warrior = new Fighter("Warrior", true, 100, 20, 10, 40);
+        Battle distinctParty = new Battle(List.of(hero(60), warrior), List.of(enemy(50)));
+        assertEquals(0.5, RunInteractor.escapeChance(distinctParty), 1e-9);
     }
 
     @Test

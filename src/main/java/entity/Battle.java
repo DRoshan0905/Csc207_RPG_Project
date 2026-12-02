@@ -12,6 +12,7 @@ public class Battle {
     public final List<Fighter> players;
     public final List<Fighter> enemies;
 
+    public final FormationBonuses formation;
     private final TurnScheduler turnScheduler;
     private final DamagePolicy damagePolicy;
     private final int wave;
@@ -48,6 +49,19 @@ public class Battle {
         this.buffRandom = java.util.Objects.requireNonNull(buffRandom);
         this.damagePolicy = java.util.Objects.requireNonNull(damagePolicy);
 
+        List<HeroDefinition> lineup = new ArrayList<>();
+        for (Fighter player : players) {
+            for (HeroDefinition type : HeroDefinition.values()) {
+                if (type.id.equals(player.assetId) || (player.assetId == null && type.displayName.equals(player.name))) {
+                    lineup.add(type);
+                    break;
+                }
+            }
+        }
+        formation = FormationBonuses.forParty(lineup);
+        for (Fighter player : players) {
+            player.setFormation(formation);
+        }
         List<Fighter> fighters = new ArrayList<>(players);
         fighters.addAll(enemies);
         this.turnScheduler = new TurnScheduler(fighters, new SpeedTurnOrderPolicy());
@@ -176,6 +190,9 @@ public class Battle {
         }
 
         int damage = policy.calculate(attacker, target);
+        if (policy instanceof SkillDamagePolicy) {
+            damage = attacker.applySkillBonus(damage);
+        }
         damage = Math.max(1, damage);
         damage = Math.min(damage, target.getHp());
 
