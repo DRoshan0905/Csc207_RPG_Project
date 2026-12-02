@@ -73,7 +73,7 @@ public class RunInteractor implements RunInputBoundary {
     private static double averageSpeed(List<Fighter> fighters) {
         return fighters.stream()
                 .filter(Fighter::alive)
-                .mapToInt(f -> f.speed)
+                .mapToInt(Fighter::getSpeed)
                 .average()
                 .orElse(0);
     }

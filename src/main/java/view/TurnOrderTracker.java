@@ -57,7 +57,7 @@ public final class TurnOrderTracker {
                 label(g, i == 0 ? "NOW" : "+" + i,
                         textX, box.y + 22, 13, accent);
                 if (box.width >= 85) {
-                    label(g, "SPD " + fighter.speed,
+                    label(g, "SPD " + fighter.getSpeed(),
                             textX, box.y + 41, 11, TEXT);
                 }
                 String name = fighter.name;
