@@ -22,6 +22,7 @@ public class ItemMenuView {
     private static final Color ACCENT = new Color(105, 217, 242);
     private static final Color MUTED = new Color(150, 180, 195);
     private static final Color DISABLED = new Color(150, 180, 195, 70);
+    private static final Color DIMMED = new Color(150, 180, 195, 110);
 
     private final ItemsViewModel viewModel;
     private final ViewItemsController viewItems;
@@ -57,6 +58,15 @@ public class ItemMenuView {
         highlighted = 0;
         scroll = 0;
         viewItems.execute();
+        // Start on something that can be used, not on an item nobody needs.
+        List<ItemRow> rows = viewModel.getRows();
+        for (int i = 0; i < rows.size(); i++) {
+            if (rows.get(i).isUsable()) {
+                highlighted = i;
+                scroll = Math.max(0, Math.min(lastScroll(), i - MAX_ROWS + 1));
+                break;
+            }
+        }
     }
 
     /** Scrolls the list by whole rows; positive moves down. */
@@ -87,14 +97,16 @@ public class ItemMenuView {
         }
     }
 
-    /** Selects the highlighted row. Returns false if the list is empty. */
+    /**
+     * Selects the highlighted row. Returns false if nothing was selected: the
+     * list is empty, or the item can't be used on anyone right now.
+     */
     public boolean selectHighlighted() {
         List<ItemRow> rows = viewModel.getRows();
         if (!open || rows.isEmpty()) {
             return false;
         }
-        choose(rows.get(Math.min(highlighted, rows.size() - 1)));
-        return true;
+        return choose(rows.get(Math.min(highlighted, rows.size() - 1)));
     }
 
     public void close() {
@@ -132,7 +144,10 @@ public class ItemMenuView {
         return rowAt(point, box) >= 0 || arrowAt(point, box) != 0;
     }
 
-    /** Selects the clicked item. Returns false if none was clicked. */
+    /**
+     * Handles a click on an item row. Returns false if no row was clicked; use
+     * hasSelection() to see whether the item can be targeted.
+     */
     public boolean select(Point point, Rectangle box) {
         int index = rowAt(point, box);
 
@@ -167,11 +182,18 @@ public class ItemMenuView {
         return selected == null ? null : selected.getName();
     }
 
-    private void choose(ItemRow row) {
+    /** Selects the row if it can be used, otherwise says why not. */
+    private boolean choose(ItemRow row) {
+        if (!row.isUsable()) {
+            selected = null;
+            viewModel.setMessage("Nobody needs " + row.getName() + " right now.");
+            return false;
+        }
         selected = row;
         viewModel.setMessage(
                 (row.targetsEnemies() ? "Pick an enemy" : "Pick a hero")
                         + " for " + row.getName() + ": Left/Right, Enter.");
+        return true;
     }
 
     public void draw(Graphics2D graphics, Rectangle box, Point mouse) {
@@ -221,11 +243,13 @@ public class ItemMenuView {
                     r.y + (r.height - h) / 2, w, h, null);
         }
 
-        text(g, row.getName(), r.x + 40, r.y + 20, 14, TEXT);
+        // Items nobody can use right now are dimmed.
+        boolean usable = row.isUsable();
+        text(g, row.getName(), r.x + 40, r.y + 20, 14, usable ? TEXT : DIMMED);
         text(g, row.getDescription(),
-                r.x + 150, r.y + 20, 12, MUTED);
+                r.x + 150, r.y + 20, 12, usable ? MUTED : DIMMED);
         text(g, row.getCount(),
-                r.x + r.width - 32, r.y + 20, 14, ACCENT);
+                r.x + r.width - 32, r.y + 20, 14, usable ? ACCENT : DIMMED);
     }
 
     private void drawArrow(Graphics2D g, Rectangle r, boolean up,

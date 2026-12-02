@@ -142,6 +142,67 @@ class ItemMenuViewTest {
         assertEquals(0, menu.firstVisibleRow());
     }
 
+    /** Like the start of a battle: everyone is at full HP, so the healing items do nothing. */
+    private static List<ItemRow> fullHealthRows() {
+        List<ItemRow> result = new ArrayList<>();
+        result.add(new ItemRow("Potion", "", "x3", false, Set.of()));
+        result.add(new ItemRow("Super Potion", "", "x1", false, Set.of()));
+        result.add(new ItemRow("Revive", "", "x1", false, Set.of()));
+        result.add(new ItemRow("Power Tonic", "", "x2", false, Set.of(0, 1)));
+        result.add(new ItemRow("Hex Orb", "", "x1", true, Set.of(0)));
+        return result;
+    }
+
+    @Test
+    void opensOnTheFirstItemThatCanBeUsed() {
+        rows = fullHealthRows();
+
+        menu.open();
+
+        assertEquals(3, menu.highlightedIndex());
+        assertEquals(1, menu.firstVisibleRow());
+        assertTrue(menu.selectHighlighted());
+        assertEquals("Power Tonic", menu.selectedName());
+    }
+
+    @Test
+    void unusableItemIsNotSelectedAndSaysWhy() {
+        rows = fullHealthRows();
+        menu.open();
+        menu.moveHighlight(-1);
+        menu.moveHighlight(-1);
+        menu.moveHighlight(-1);
+
+        assertFalse(menu.selectHighlighted());
+
+        assertFalse(menu.hasSelection());
+        assertEquals("Nobody needs Potion right now.", viewModel.getMessage());
+    }
+
+    @Test
+    void clickingAnUnusableItemIsHandledButSelectsNothing() {
+        rows = fullHealthRows();
+        menu.open();
+        menu.scroll(-5);
+        // First visible row.
+        Point potion = new Point(BOX.x + 40, BOX.y + 40);
+
+        assertTrue(menu.select(potion, BOX));
+
+        assertFalse(menu.hasSelection());
+        assertTrue(viewModel.getMessage().startsWith("Nobody needs"));
+    }
+
+    @Test
+    void opensAtTheTopWhenNothingCanBeUsed() {
+        rows = List.of(new ItemRow("Potion", "", "x1", false, Set.of()));
+
+        menu.open();
+
+        assertEquals(0, menu.highlightedIndex());
+        assertFalse(menu.selectHighlighted());
+    }
+
     @Test
     void usingTheSelectedItemCallsTheUseCase() {
         menu.open();

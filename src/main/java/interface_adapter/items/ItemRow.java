@@ -36,6 +36,11 @@ public class ItemRow {
         return enemyTarget;
     }
 
+    /** Whether the item would work on anyone right now. */
+    public boolean isUsable() {
+        return !usableTargets.isEmpty();
+    }
+
     /** Whether the item would work on this position of its target side. */
     public boolean canUseOn(int targetIndex) {
         return usableTargets.contains(targetIndex);
