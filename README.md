@@ -12,6 +12,8 @@ A Java Swing turn-based role-playing game (RPG) battle application. A party sele
 The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
 ### Team formation bonuses
 
+The team builder shows each active pair and its bonus as you edit the lineup. When two hero types have pairs, it also shows their combined percentages.
+
 Every two heroes of the same type grant one team-wide bonus, regardless of position. Three of a type give one pair; four or five give two. Bonuses use the selected lineup for the whole run, including defeated heroes.
 
 | Hero pair | Bonus per pair |

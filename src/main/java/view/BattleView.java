@@ -83,6 +83,9 @@ public class BattleView extends JPanel {
     private static final Color TEXT =
             new Color(239, 248, 255);
 
+    private static final Color BUFF_CHEVRON_COLOR = new Color(65, 211, 76);
+    private static final Polygon BUFF_CHEVRON = new Polygon(
+            new int[]{0, 5, 10, 10, 5, 0}, new int[]{4, 0, 4, 7, 3, 7}, 6);
     private static final Color BUFFED = new Color(120, 230, 140);
 
     private static final Color ACCENT =
@@ -1781,20 +1784,14 @@ public class BattleView extends JPanel {
                 TEXT
         );
 
-        // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
-        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + 100);
-        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + 100);
-
-        text(
-                g,
-                "SPD "
-                        + fighter.getSpeed(),
-
-                rectangle.x + 9,
-                rectangle.y + 116,
-                10,
-                TEXT
-        );
+        int x = rectangle.x + 9;
+        int y = rectangle.y + 100;
+        int end = drawCardStat(g, "ATK " + fighter.getAttack(), battle.statArrows(fighter, Stat.ATTACK), x, y);
+        drawCardStat(g, "DEF " + fighter.getDefense(), battle.statArrows(fighter, Stat.DEFENSE), end + 6, y);
+        end = drawCardStat(g, "SPD " + fighter.getSpeed(), battle.speedArrows(), x, y + 16);
+        if (battle.skillArrows() > 0) {
+            drawCardStat(g, "SKL +" + battle.skillBonusPercent() + "%", battle.skillArrows(), end + 6, y + 16);
+        }
     }
 
     private void hpBar(
@@ -1865,14 +1862,25 @@ public class BattleView extends JPanel {
         );
     }
 
-    // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
-    private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
-        boolean buffed = fighter.isBuffed(stat);
-        String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
+    private int drawCardStat(Graphics2D g, String value, int arrows, int x, int y) {
+        text(g, value, x, y, 10, arrows > 0 ? BUFFED : TEXT);
+        int end = x + g.getFontMetrics().stringWidth(value);
+        if (arrows == 0) return end;
 
-        text(g, label, x, y, 10, buffed ? BUFFED : TEXT);
-
-        return x + g.getFontMetrics(new Font("Dialog", Font.BOLD, 10)).stringWidth(label);
+        int iconX = end + 3;
+        int iconHeight = 7 + 6 * (arrows - 1);
+        Graphics2D icon = (Graphics2D) g.create();
+        try {
+            icon.setColor(BUFF_CHEVRON_COLOR);
+            icon.translate(iconX, y - 4 - iconHeight / 2);
+            for (int i = 0; i < arrows; i++) {
+                icon.fill(BUFF_CHEVRON);
+                icon.translate(0, 6);
+            }
+        } finally {
+            icon.dispose();
+        }
+        return iconX + BUFF_CHEVRON.getBounds().width;
     }
 
     private void text(

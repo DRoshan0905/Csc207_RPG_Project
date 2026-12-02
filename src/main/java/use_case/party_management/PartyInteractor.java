@@ -1,6 +1,7 @@
 package use_case.party_management;
 
 import entity.HeroDefinition;
+import entity.FormationBonuses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,20 +21,38 @@ public final class PartyInteractor implements PartyInputBoundary {
         output.showRoster(roster);
     }
 
+    public void preview(List<String> ids) {
+        List<HeroDefinition> party = resolve(ids);
+        if (party != null) {
+            output.showFormation(FormationBonuses.forParty(party));
+        }
+    }
+
     public void confirm(List<String> ids) {
-        if (ids.isEmpty() || ids.size() > 5) {
+        if (ids.isEmpty()) {
             output.rejected("Choose one to five heroes.");
             return;
+        }
+        List<HeroDefinition> party = resolve(ids);
+        if (party != null) {
+            output.accepted(List.copyOf(party));
+        }
+    }
+
+    private List<HeroDefinition> resolve(List<String> ids) {
+        if (ids.size() > 5) {
+            output.rejected("Choose one to five heroes.");
+            return null;
         }
         List<HeroDefinition> party = new ArrayList<>();
         for (String id : ids) {
             HeroDefinition hero = byId.get(id);
             if (hero == null) {
                 output.rejected("Choose heroes from the roster.");
-                return;
+                return null;
             }
             party.add(hero);
         }
-        output.accepted(List.copyOf(party));
+        return party;
     }
 }

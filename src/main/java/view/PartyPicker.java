@@ -30,6 +30,9 @@ public final class PartyPicker extends JPanel {
     private final JButton remove = GameWindowStyle.button("Remove from Team", false);
     private final JButton start = GameWindowStyle.button("Start Battle", true);
     private final JButton back = GameWindowStyle.button("Back", false);
+    private final PartyController controller;
+    private final PartyViewModel model;
+    private final JPanel synergies = new JPanel(new GridLayout(0, 1, 0, 2));
     private final JLabel count = label("", 14);
     private final JLabel artwork = new JLabel("", SwingConstants.CENTER);
     private final JLabel name = label("Select a hero", 22);
@@ -40,6 +43,8 @@ public final class PartyPicker extends JPanel {
 
     public PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
         super(new BorderLayout(12, 14));
+        this.controller = controller;
+        this.model = model;
         setBackground(GameWindowStyle.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
         add(label("Build your party", 26), BorderLayout.NORTH);
@@ -65,10 +70,19 @@ public final class PartyPicker extends JPanel {
         footer.add(count);
         footer.add(back);
         footer.add(start);
-        add(footer, BorderLayout.SOUTH);
+        JPanel lower = new JPanel(new BorderLayout(12, 0));
+        lower.setOpaque(false);
+        JPanel formation = new JPanel(new BorderLayout(0, 3));
+        formation.setOpaque(false);
+        formation.add(label("Active team synergies", 16), BorderLayout.NORTH);
+        synergies.setOpaque(false);
+        formation.add(synergies, BorderLayout.CENTER);
+        lower.add(formation, BorderLayout.CENTER);
+        lower.add(footer, BorderLayout.EAST);
+        add(lower, BorderLayout.SOUTH);
         back.addActionListener(event -> onBack.run());
         start.addActionListener(event -> {
-            controller.confirm(team.stream().filter(Objects::nonNull).map(row -> row.id).collect(Collectors.toList()));
+            controller.confirm(teamIds());
             if (!model.error().isEmpty()) count.setText(model.error());
         });
         refresh();
@@ -218,7 +232,28 @@ public final class PartyPicker extends JPanel {
         refresh();
     }
 
+    private List<String> teamIds() {
+        return team.stream().filter(Objects::nonNull).map(row -> row.id).collect(Collectors.toList());
+    }
+
+    private void refreshSynergies() {
+        controller.preview(teamIds());
+        synergies.removeAll();
+        if (model.synergies().isEmpty()) {
+            synergies.add(label("Choose two heroes of the same type to activate a bonus.", 14));
+        }
+        for (String line : model.synergies()) {
+            synergies.add(label(line, 14));
+        }
+        if (!model.combinedBonus().isEmpty()) {
+            JLabel total = label(model.combinedBonus(), 14);
+            total.setForeground(GameWindowStyle.ACCENT);
+            synergies.add(total);
+        }
+    }
+
     private void refresh() {
+        refreshSynergies();
         int occupied = CAPACITY - Collections.frequency(team, null);
         boolean choosing = action != SlotAction.SELECT;
         for (int i = 0; i < CAPACITY; i++) {

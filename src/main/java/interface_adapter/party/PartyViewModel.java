@@ -18,6 +18,11 @@ public final class PartyViewModel {
     }
 
     List<Row> rows = List.of();
+    List<String> synergies = List.of();
+    String combinedBonus = "";
+    public List<String> synergies() { return synergies; }
+    public String combinedBonus() { return combinedBonus; }
+
     String error = "";
 
     public List<Row> rows() { return rows; }
