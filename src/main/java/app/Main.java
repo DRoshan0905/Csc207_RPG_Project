@@ -4,7 +4,11 @@ import data_access.GameAssets;
 import data_access.GameDataAccessInterface;
 import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
+import data_access.JsonGameSaveRepository;
 import entity.Battle;
+import interface_adapter.BattleLogController;
+import interface_adapter.LoadGameController;
+import interface_adapter.SaveGameController;
 import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
@@ -26,13 +30,19 @@ import interface_adapter.status_effects.StatusEffectsPresenter;
 import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 import use_case.WaveProgression;
+import use_case.WaveProgressionInputBoundary;
+import use_case.battle_log.ViewBattleLogInteractor;
 import use_case.battle_results.BattleResultsInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import use_case.next_turn.NextTurnInteractor;
+import use_case.save_load.GameSaveRepository;
+import use_case.save_load.LoadGameInteractor;
+import use_case.save_load.SaveGameInteractor;
 import use_case.status_effects.StatusEffectsInteractor;
 import view.BattleView;
+import view.GameWindow;
 import view.ItemMenuView;
 
 import javax.swing.JOptionPane;
@@ -44,6 +54,8 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
@@ -52,23 +64,30 @@ import java.util.concurrent.ExecutionException;
 public class Main {
 
     private static final int RESULTS_DELAY_MS = 1400;
+    private final WaveProgressionInputBoundary waveProgression = new WaveProgression();
+    private final Clock clock = Clock.systemUTC();
+    private final GameSaveRepository repository = new JsonGameSaveRepository(
+            Path.of(System.getProperty("user.home"), ".rpg-project", "save.json"));
+    private final LoadGameController loader = new LoadGameController(new LoadGameInteractor(repository));
 
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            GameDataAccessInterface dataAccess = new GameDataAccessObject();
-            GameWindow window = new GameWindow();
-            window.setMinimumSize(new Dimension(1120, 700));
-            window.showTitleMenu(() -> loadBattle(window, dataAccess, null),
-                    () -> loadBattle(window, dataAccess, null, true));
-        });
+        SwingUtilities.invokeLater(() -> new Main().start());
     }
 
-    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
+    private void start() {
+        GameDataAccessInterface dataAccess = new GameDataAccessObject();
+        GameWindow window = new GameWindow(loader);
+        window.setMinimumSize(new Dimension(1120, 700));
+        window.showTitleMenu(() -> loadBattle(window, dataAccess, null),
+                () -> loadBattle(window, dataAccess, null, true));
+    }
+
+    private void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
                                    GameAssets previous) {
         loadBattle(window, dataAccess, previous, false);
     }
 
-    private static void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
+    private void loadBattle(GameWindow window, GameDataAccessInterface dataAccess,
                                    GameAssets previous, boolean continuing) {
         if (window.isBusy()) {
             return;
@@ -77,7 +96,7 @@ public class Main {
         new SwingWorker<GameAssets, Void>() {
             @Override
             protected GameAssets doInBackground() throws Exception {
-                return continuing ? dataAccess.load(window.loadSavedGame()) : dataAccess.load();
+                return continuing ? dataAccess.load(loader.load()) : dataAccess.load();
             }
 
             @Override
@@ -85,7 +104,7 @@ public class Main {
                 try {
                     GameAssets assets = get();
                     if (previous != null) {
-                        Battle next = new WaveProgression().nextWave(previous.battle, assets.battle.enemies);
+                        Battle next = waveProgression.nextWave(previous.battle, assets.battle.enemies);
                         assets.useNextBattle(next, previous);
                     } else if (!continuing) {
                         window.startNewRun();
@@ -103,7 +122,7 @@ public class Main {
         }.execute();
     }
 
-    private static void showBattle(GameWindow window, GameDataAccessInterface dataAccess, GameAssets assets,
+    private void showBattle(GameWindow window, GameDataAccessInterface dataAccess, GameAssets assets,
                                    boolean continuing) {
         Battle battle = assets.battle;
         BattleViewModel viewModel = new BattleViewModel();
@@ -147,7 +166,9 @@ public class Main {
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());
         content.add(view[0], BorderLayout.CENTER);
-        window.bindBattle(assets, view[0], continuing);
+        SaveGameController saver = new SaveGameController(new SaveGameInteractor(
+                repository, clock, battle, assets.inventory, assets.backgroundId, assets.itemsUsedAtStart));
+        window.bindBattle(view[0], saver, new BattleLogController(new ViewBattleLogInteractor(battle)), continuing);
         window.setContentPane(window.withSaveControls(content));
 
         if (window.isVisible()) {
@@ -164,7 +185,7 @@ public class Main {
     }
 
     /** After a short pause for the last animation, swap the battle for the results screen. */
-    private static void showResults(GameWindow window, GameDataAccessInterface dataAccess,
+    private void showResults(GameWindow window, GameDataAccessInterface dataAccess,
                                     GameAssets assets, BattleView battleView,
                                     BattleResultsController resultsController,
                                     BattleResultsViewModel resultsViewModel) {

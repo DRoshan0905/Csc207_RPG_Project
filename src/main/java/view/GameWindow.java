@@ -1,26 +1,18 @@
-package app;
+package view;
 
-import data_access.GameAssets;
-import data_access.JsonGameSaveRepository;
-import entity.GameState;
+import interface_adapter.BattleLogController;
+import interface_adapter.BattleLogViewData;
 import interface_adapter.LoadGameController;
 import interface_adapter.SaveGameController;
-import use_case.save_load.LoadGameInteractor;
-import use_case.save_load.SaveGameInteractor;
-import view.BattleView;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
-final class GameWindow extends JFrame {
-    private final SaveGameController saver;
+public final class GameWindow extends JFrame {
     private final LoadGameController loader;
     private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
     private final JLabel status = new JLabel("Save to keep your progress.");
@@ -30,17 +22,15 @@ final class GameWindow extends JFrame {
     private final JButton newGame = GameWindowStyle.button("New Game", false);
     private final JButton continueGame = GameWindowStyle.button("Continue", true);
     private final JButton savedLog = GameWindowStyle.button("View Saved Log", false);
-    private GameAssets assets;
+    private SaveGameController saver;
+    private BattleLogController logs;
     private BattleView view;
     private boolean busy;
     private boolean ownsSave;
 
-    GameWindow() {
+    public GameWindow(LoadGameController loader) {
         super("RPG Battle");
-        Path slot = Path.of(System.getProperty("user.home"), ".rpg-project", "save.json");
-        JsonGameSaveRepository repository = new JsonGameSaveRepository(slot);
-        saver = new SaveGameController(new SaveGameInteractor(repository, Clock.systemUTC()));
-        loader = new LoadGameController(new LoadGameInteractor(repository));
+        this.loader = loader;
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -61,7 +51,7 @@ final class GameWindow extends JFrame {
         savedLog.addActionListener(event -> showSavedLog());
     }
 
-    void showTitleMenu(Runnable onNewGame, Runnable onContinue) {
+    public void showTitleMenu(Runnable onNewGame, Runnable onContinue) {
         newGame.addActionListener(event -> onNewGame.run());
         continueGame.addActionListener(event -> onContinue.run());
         JPanel menu = new JPanel(new GridBagLayout());
@@ -91,20 +81,22 @@ final class GameWindow extends JFrame {
         setVisible(true);
     }
 
-    void bindBattle(GameAssets battleAssets, BattleView battleView, boolean restored) {
-        assets = battleAssets;
+    public void bindBattle(BattleView battleView, SaveGameController saver,
+                           BattleLogController logs, boolean restored) {
         view = battleView;
+        this.saver = saver;
+        this.logs = logs;
         if (restored) {
             ownsSave = true;
             view.markSaved();
         }
     }
 
-    void startNewRun() {
+    public void startNewRun() {
         ownsSave = false;
     }
 
-    JPanel withSaveControls(JComponent center) {
+    public JPanel withSaveControls(JComponent center) {
         JPanel screen = new JPanel(new BorderLayout());
         screen.setBackground(GameWindowStyle.BACKGROUND);
         screen.add(toolbar, BorderLayout.NORTH);
@@ -113,11 +105,11 @@ final class GameWindow extends JFrame {
         return screen;
     }
 
-    boolean isBusy() {
+    public boolean isBusy() {
         return busy;
     }
 
-    void setLoading(boolean loading, boolean continuing) {
+    public void setLoading(boolean loading, boolean continuing) {
         if (loading) {
             setBusy(true, continuing ? "Loading saved battle..." : "Loading battle...");
         } else if (view == null) {
@@ -127,11 +119,7 @@ final class GameWindow extends JFrame {
         }
     }
 
-    GameState loadSavedGame() throws IOException {
-        return loader.load();
-    }
-
-    void showSavedLoadError(Throwable error) {
+    public void showSavedLoadError(Throwable error) {
         prompt("Could not load the saved battle", errorMessage(error), "Close");
     }
 
@@ -163,9 +151,9 @@ final class GameWindow extends JFrame {
             resume("Save cancelled.");
             return;
         }
-        final GameState state;
+        final SaveGameController.PendingSave pending;
         try {
-            state = saver.capture(assets.battle, assets.backgroundId, assets.inventory, assets.itemsUsedAtStart);
+            pending = saver.capture();
         } catch (RuntimeException error) {
             saveFailed(error);
             return;
@@ -174,7 +162,7 @@ final class GameWindow extends JFrame {
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
-                saver.save(state);
+                pending.write();
                 return null;
             }
 
@@ -205,9 +193,10 @@ final class GameWindow extends JFrame {
         }
         setBusy(true, "Waiting for the current turn to finish...");
         view.atCheckpoint(() -> {
-            status.setText(assets.battle.ended ? "Battle ended." : "Battle paused.");
-            showLog(assets.battle.getLog(), "Battle Log", null);
-            resume(assets.battle.ended ? "Battle ended." : "Battle resumed.");
+            BattleLogViewData log = logs.read();
+            status.setText(log.battleEnded ? "Battle ended." : "Battle paused.");
+            showLog(log.entries, "Battle Log", null);
+            resume(log.battleEnded ? "Battle ended." : "Battle resumed.");
         });
     }
 
@@ -216,18 +205,18 @@ final class GameWindow extends JFrame {
             return;
         }
         setBusy(true, "Loading saved combat history...");
-        new SwingWorker<GameState, Void>() {
+        new SwingWorker<BattleLogViewData, Void>() {
             @Override
-            protected GameState doInBackground() throws Exception {
-                return loader.load();
+            protected BattleLogViewData doInBackground() throws Exception {
+                return loader.loadLog();
             }
 
             @Override
             protected void done() {
                 try {
-                    GameState state = get();
+                    BattleLogViewData log = get();
                     setBusy(true, "Viewing saved combat history.");
-                    showLog(state.log, "Saved Battle Log", "Saved " + state.savedAt);
+                    showLog(log.entries, "Saved Battle Log", log.subtitle);
                 } catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
                     prompt("Could not load the saved log", errorMessage(error), "Close");
@@ -247,7 +236,7 @@ final class GameWindow extends JFrame {
         GameWindowStyle.showDialog(this, title, subtitle, GameWindowStyle.scrollPane(history), "Close");
     }
 
-    void requestExit() {
+    public void requestExit() {
         if (busy) {
             return;
         }

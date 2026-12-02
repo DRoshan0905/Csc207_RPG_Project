@@ -5,10 +5,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import entity.Battle;
 import entity.Fighter;
-import entity.GameState;
 import entity.Inventory;
 import entity.PoisonEffect;
 import entity.Stat;
+import use_case.save_load.GameState;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,7 +37,7 @@ class JsonGameSaveRepositoryTest {
 
         GameState loaded = repository.load();
         assertEquals(gson.toJsonTree(state), gson.toJsonTree(loaded));
-        Battle battle = Battle.restore(loaded);
+        Battle battle = Battle.restore(loaded.battle);
         assertEquals("Slime", battle.current().name);
         assertEquals(1, battle.getTurnsTaken());
         assertEquals(35, battle.players.get(0).getAttack());
@@ -49,7 +49,7 @@ class JsonGameSaveRepositoryTest {
         assertEquals(2, restored.getUsedCount());
         assertEquals(2, restored.count(restored.find("Potion")));
         assertNull(restored.find("Revive"));
-        assertThrows(UnsupportedOperationException.class, () -> loaded.log.clear());
+        assertThrows(UnsupportedOperationException.class, () -> loaded.battle.log.clear());
     }
 
     @Test
@@ -78,11 +78,11 @@ class JsonGameSaveRepositoryTest {
         Path path = directory.resolve("save.json");
         Files.writeString(path, json.toString());
         GameState loaded = new JsonGameSaveRepository(path).load();
-        assertEquals(1, loaded.wave);
+        assertEquals(1, loaded.battle.wave);
         assertEquals(19, loaded.backgroundId);
         assertEquals(2, loaded.inventory.get("Potion"));
-        assertEquals(List.of("Wave 1, turn 1: Warrior braces for the next hit."), loaded.log);
-        assertTrue(Battle.restore(loaded).players.get(0).guarding);
+        assertEquals(List.of("Wave 1, turn 1: Warrior braces for the next hit."), loaded.battle.log);
+        assertTrue(Battle.restore(loaded.battle).players.get(0).guarding);
         assertEquals(json.toString(), Files.readString(path));
     }
 
@@ -92,7 +92,7 @@ class JsonGameSaveRepositoryTest {
         Path path = directory.resolve("save.json");
         Files.writeString(path, json.toString());
         GameState loaded = new JsonGameSaveRepository(path).load();
-        Battle battle = Battle.restore(loaded);
+        Battle battle = Battle.restore(loaded.battle);
         assertEquals(1, battle.getTurnsTaken());
         assertEquals("Slime", battle.current().name);
         assertTrue(battle.current().getEffects().isEmpty());
@@ -102,13 +102,13 @@ class JsonGameSaveRepositoryTest {
 
     @Test
     void escapeRestoresAsACompletedBattleWithBothTeamsAlive() throws Exception {
-        Battle battle = Battle.restore(checkpoint());
+        Battle battle = Battle.restore(checkpoint().battle);
         battle.escape();
         battle.next();
         JsonGameSaveRepository repository = new JsonGameSaveRepository(directory.resolve("save.json"));
-        repository.save(battle.snapshot(TIME, 19, new Inventory()));
+        repository.save(new GameState(TIME, 19, battle.snapshot(), new Inventory().snapshot(), 0));
 
-        Battle restored = Battle.restore(repository.load());
+        Battle restored = Battle.restore(repository.load().battle);
         restored.next();
         assertTrue(restored.isEscaped());
         assertFalse(restored.isVictory());
@@ -120,7 +120,7 @@ class JsonGameSaveRepositoryTest {
     @ParameterizedTest
     @ValueSource(strings = {"unknown version", "missing boss", "too much HP", "bad turn order", "fractional quantity"})
     void invalidSavesAreRejectedWithoutChangingTheFile(String problem) throws Exception {
-        JsonObject json = gson.toJsonTree(checkpoint()).getAsJsonObject();
+        JsonObject json = writtenCheckpoint();
         JsonObject fighter = json.getAsJsonArray("players").get(0).getAsJsonObject();
         switch (problem) {
             case "unknown version": json.addProperty("formatVersion", 99); break;
@@ -160,11 +160,17 @@ class JsonGameSaveRepositoryTest {
         slime.addEffect(new PoisonEffect(10, 2));
         battle.defend();
         battle.next();
-        return battle.snapshot(TIME, 19, inventory);
+        return new GameState(TIME, 19, battle.snapshot(), inventory.snapshot(), inventory.getUsedCount());
     }
 
-    private JsonObject versionThree() {
-        JsonObject json = gson.toJsonTree(checkpoint()).getAsJsonObject();
+    private JsonObject writtenCheckpoint() throws IOException {
+        Path fixture = directory.resolve("fixture.json");
+        new JsonGameSaveRepository(fixture).save(checkpoint());
+        return gson.fromJson(Files.readString(fixture), JsonObject.class);
+    }
+
+    private JsonObject versionThree() throws IOException {
+        JsonObject json = writtenCheckpoint();
         json.addProperty("formatVersion", 3);
         json.addProperty("turnNumber", 2);
         for (String field : List.of("escaped", "turnsTaken", "lastTurnCounted", "itemsUsed")) {
