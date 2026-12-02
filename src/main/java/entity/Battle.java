@@ -69,16 +69,12 @@ public class Battle {
         log.addAll(0, previous.log);
     }
 
-    public GameState snapshot(String savedAt, int backgroundId, Inventory inventory) {
-        return snapshot(savedAt, backgroundId, inventory, 0);
-    }
-
-    public GameState snapshot(String savedAt, int backgroundId, Inventory inventory, int itemsUsedAtStart) {
+    public BattleSnapshot snapshot() {
         List<Fighter> roster = new ArrayList<>(players);
         roster.addAll(enemies);
         Map<Fighter, String> ids = new HashMap<>();
-        List<GameState.FighterState> savedPlayers = new ArrayList<>();
-        List<GameState.FighterState> savedEnemies = new ArrayList<>();
+        List<BattleSnapshot.FighterState> savedPlayers = new ArrayList<>();
+        List<BattleSnapshot.FighterState> savedEnemies = new ArrayList<>();
         for (int index = 0; index < roster.size(); index++) {
             Fighter fighter = roster.get(index);
             String id = Integer.toString(index);
@@ -87,13 +83,11 @@ public class Battle {
         }
         List<String> order = new ArrayList<>();
         turnScheduler.savedOrder().forEach(fighter -> order.add(ids.get(fighter)));
-        return new GameState(savedAt, backgroundId, wave, savedPlayers, savedEnemies,
-                order, turnScheduler.savedIndex(), ended, escaped, turnsTaken, lastTurnCounted,
-                log, inventory.snapshot(), inventory.getUsedCount() - itemsUsedAtStart);
+        return new BattleSnapshot(wave, savedPlayers, savedEnemies, order, turnScheduler.savedIndex(),
+                ended, escaped, turnsTaken, lastTurnCounted, log);
     }
 
-    public static Battle restore(GameState state) {
-        state.validate();
+    public static Battle restore(BattleSnapshot state) {
         Map<String, Fighter> roster = new HashMap<>();
         List<Fighter> players = restoreTeam(state.players, roster);
         List<Fighter> enemies = restoreTeam(state.enemies, roster);
@@ -110,9 +104,9 @@ public class Battle {
         return battle;
     }
 
-    private static List<Fighter> restoreTeam(List<GameState.FighterState> states, Map<String, Fighter> roster) {
+    private static List<Fighter> restoreTeam(List<BattleSnapshot.FighterState> states, Map<String, Fighter> roster) {
         List<Fighter> fighters = new ArrayList<>();
-        for (GameState.FighterState state : states) {
+        for (BattleSnapshot.FighterState state : states) {
             Fighter fighter = Fighter.restore(state);
             fighters.add(fighter);
             roster.put(state.id, fighter);

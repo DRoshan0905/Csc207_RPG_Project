@@ -23,4 +23,11 @@ public class RunOutputData {
     public int getChancePercent() {
         return chancePercent;
     }
+
+    public String getMessage() {
+        if (escaped) {
+            return runnerName + " led the party away. You escaped!";
+        }
+        return runnerName + " tried to run (" + chancePercent + "% chance) but couldn't get away!";
+    }
 }

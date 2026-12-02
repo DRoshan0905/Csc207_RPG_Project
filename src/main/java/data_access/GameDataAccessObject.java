@@ -1,10 +1,11 @@
 package data_access;
 
+import rendering.BattleArt;
 import entity.Battle;
 import entity.Fighter;
 import entity.HeroDefinition;
-import entity.GameState;
 import entity.ItemKind;
+import use_case.save_load.GameState;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -120,7 +121,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
     @Override
     public GameAssets load(GameState state) throws Exception {
-        Battle restored = Battle.restore(state);
+        Battle restored = Battle.restore(state.battle);
         if (restored.players.size() > HeroDefinition.values().length || restored.enemies.size() > ENEMY_FOLDERS.length) {
             throw new IOException("The saved encounter has too many fighters.");
         }
@@ -133,12 +134,12 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     }
 
     private void restoreArt(GameAssets game, List<Fighter> templates, List<Fighter> fighters) throws IOException {
-        Map<String, GameAssets.Art> byAssetId = new HashMap<>();
+        Map<String, BattleArt.Art> byAssetId = new HashMap<>();
         for (Fighter fighter : templates) {
             byAssetId.put(fighter.assetId, game.art.remove(fighter));
         }
         for (Fighter fighter : fighters) {
-            GameAssets.Art art = byAssetId.get(fighter.assetId);
+            BattleArt.Art art = byAssetId.get(fighter.assetId);
             if (art == null) {
                 throw new IOException("Unsupported fighter asset: " + fighter.assetId);
             }
@@ -165,7 +166,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
 
         for (HeroDefinition hero : party) {
             Fighter fighter = hero.createFighter();
-            GameAssets.Art art = loadArt("char/" + hero.id + "/", hero != HeroDefinition.WARRIOR);
+            BattleArt.Art art = loadArt("char/" + hero.id + "/", hero != HeroDefinition.WARRIOR);
             art.skillEffect = gif("fx/" + SKILL_EFFECTS.get(hero) + ".gif");
             heroes.add(fighter);
             game.art.put(fighter, art);
@@ -180,7 +181,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                     ENEMY_FOLDERS[i]
             );
 
-            GameAssets.Art art = loadArt(
+            BattleArt.Art art = loadArt(
                     "monster/" + ENEMY_FOLDERS[i] + "/",
                     false
             );
@@ -277,12 +278,12 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         );
     }
 
-    private GameAssets.Art loadArt(
+    private BattleArt.Art loadArt(
             String folder,
             boolean hasSkillAnimation)
             throws Exception {
 
-        GameAssets.Art art = new GameAssets.Art();
+        BattleArt.Art art = new BattleArt.Art();
 
         art.idle = gif(folder + "idle.gif");
         art.attack = gif(folder + "attack.gif");
@@ -297,7 +298,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         art.dead = null;
 
         BufferedImage first = art.idle.frames[0];
-        Rectangle bounds = GameAssets.bounds(first);
+        Rectangle bounds = BattleArt.bounds(first);
 
         art.portrait = copy(
                 first.getSubimage(
@@ -397,7 +398,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     /**
      * Reads and composes GIF frames while preserving frame timings.
      */
-    private GameAssets.Clip gif(String relativePath)
+    private BattleArt.Clip gif(String relativePath)
             throws Exception {
 
         try (ImageInputStream input =
@@ -580,9 +581,9 @@ public class GameDataAccessObject implements GameDataAccessInterface {
                 }
 
                 Rectangle body =
-                        GameAssets.bounds(frames[0]);
+                        BattleArt.bounds(frames[0]);
 
-                return new GameAssets.Clip(
+                return new BattleArt.Clip(
                         frames,
                         delays,
                         body.getCenterX(),

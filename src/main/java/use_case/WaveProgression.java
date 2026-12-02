@@ -6,7 +6,8 @@ import entity.Fighter;
 import java.util.ArrayList;
 import java.util.List;
 
-public class WaveProgression {
+public class WaveProgression implements WaveProgressionInputBoundary {
+    @Override
     public Battle nextWave(Battle completed, List<Fighter> encounterEnemies) {
         if (!completed.isVictory() || encounterEnemies.isEmpty()) {
             throw new IllegalArgumentException("The next wave requires a victory and an enemy encounter.");

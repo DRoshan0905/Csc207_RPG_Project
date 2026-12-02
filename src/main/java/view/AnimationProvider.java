@@ -1,9 +1,9 @@
 package view;
 
-import data_access.GameAssets;
+import rendering.BattleArt;
 import entity.Fighter;
 import use_case.Combat;
 
 public interface AnimationProvider {
-    GameAssets.Clip effect(Combat.AnimationType type, Fighter fighter);
+    BattleArt.Clip effect(Combat.AnimationType type, Fighter fighter);
 }

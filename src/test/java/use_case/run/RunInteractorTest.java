@@ -73,6 +73,8 @@ class RunInteractorTest {
         new RunInteractor(battle, presenter, () -> 0.0).execute();
 
         assertEquals(1, battle.getTurnsTaken());
+        assertEquals(List.of("Wave 1, turn 1: Encounter begins.",
+                "Wave 1, turn 1: Bowman led the party away. You escaped!"), battle.getLog());
     }
 
     @Test
@@ -84,6 +86,8 @@ class RunInteractorTest {
 
         assertEquals(0, battle.getTurnsTaken());
         assertSame(runner, battle.current());
+        assertEquals("Wave 1, turn 1: Bowman tried to run (60% chance) but couldn't get away!",
+                battle.getLog().get(1));
     }
 
     @Test

@@ -1,4 +1,4 @@
-package app;
+package view;
 
 import entity.HeroDefinition;
 import interface_adapter.party.PartyController;

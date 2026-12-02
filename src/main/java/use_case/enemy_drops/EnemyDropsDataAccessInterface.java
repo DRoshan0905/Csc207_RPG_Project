@@ -14,4 +14,6 @@ public interface EnemyDropsDataAccessInterface {
     DropTable dropTableFor(Fighter enemy);
 
     Inventory getInventory();
+
+    void recordDrops(String message);
 }

@@ -20,8 +20,8 @@ public class PoisonEffect implements StatusEffect {
         return turnsLeft;
     }
 
-    GameState.PoisonState snapshot() {
-        return new GameState.PoisonState(percentOfMaxHp, turnsLeft);
+    BattleSnapshot.PoisonState snapshot() {
+        return new BattleSnapshot.PoisonState(percentOfMaxHp, turnsLeft);
     }
 
     @Override

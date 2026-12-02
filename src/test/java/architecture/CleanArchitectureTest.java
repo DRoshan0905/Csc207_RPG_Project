@@ -2,6 +2,9 @@ package architecture;
 
 import data_access.BattleItemDataAccess;
 import data_access.EnemyDropsDataAccess;
+import interface_adapter.BattleLogController;
+import interface_adapter.LoadGameController;
+import interface_adapter.SaveGameController;
 import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsController;
@@ -18,6 +21,10 @@ import interface_adapter.status_effects.StatusEffectsController;
 import interface_adapter.status_effects.StatusEffectsPresenter;
 import org.junit.jupiter.api.Test;
 import use_case.ItemDataAccessInterface;
+import use_case.WaveProgression;
+import use_case.WaveProgressionInputBoundary;
+import use_case.battle_log.BattleLogInputBoundary;
+import use_case.battle_log.ViewBattleLogInteractor;
 import use_case.battle_results.BattleResultsInputBoundary;
 import use_case.battle_results.BattleResultsInteractor;
 import use_case.battle_results.BattleResultsOutputBoundary;
@@ -31,6 +38,10 @@ import use_case.next_turn.NextTurnOutputBoundary;
 import use_case.run.RunInputBoundary;
 import use_case.run.RunInteractor;
 import use_case.run.RunOutputBoundary;
+import use_case.save_load.LoadGameInputBoundary;
+import use_case.save_load.LoadGameInteractor;
+import use_case.save_load.SaveGameInputBoundary;
+import use_case.save_load.SaveGameInteractor;
 import use_case.status_effects.StatusEffectsInputBoundary;
 import use_case.status_effects.StatusEffectsInteractor;
 import use_case.status_effects.StatusEffectsOutputBoundary;
@@ -112,18 +123,29 @@ class CleanArchitectureTest {
     }
 
     @Test
-    void itemAndResultsViewsOnlyTalkToAdapters() throws IOException {
+    void featureViewsOnlyTalkToAdapters() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String view : new String[]{"ItemMenuView.java", "BattleResultsView.java"}) {
+        for (String view : new String[]{"ItemMenuView.java", "BattleResultsView.java", "GameWindow.java"}) {
             bad.addAll(importViolations(SRC.resolve("view").resolve(view), "entity", "use_case", "data_access"));
         }
         assertTrue(bad.isEmpty(), "views should only use controllers and view models: " + bad);
     }
 
     @Test
+    void checkpointAndLogControllersDependOnInputBoundaries() throws NoSuchFieldException {
+        assertTrue(SaveGameInputBoundary.class.isAssignableFrom(SaveGameInteractor.class));
+        assertTrue(LoadGameInputBoundary.class.isAssignableFrom(LoadGameInteractor.class));
+        assertTrue(BattleLogInputBoundary.class.isAssignableFrom(ViewBattleLogInteractor.class));
+        assertTrue(WaveProgressionInputBoundary.class.isAssignableFrom(WaveProgression.class));
+        assertEquals(SaveGameInputBoundary.class, SaveGameController.class.getDeclaredField("interactor").getType());
+        assertEquals(LoadGameInputBoundary.class, LoadGameController.class.getDeclaredField("interactor").getType());
+        assertEquals(BattleLogInputBoundary.class, BattleLogController.class.getDeclaredField("interactor").getType());
+    }
+
+    @Test
     void viewsNeverChangeGameState() throws IOException {
         Pattern mutation = Pattern.compile(
-                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend)\\s*\\(");
+                "\\bbattle\\s*\\.\\s*(next|escape|attack|attackWithPolicy|defend|recordEvent|carryLogFrom)\\s*\\(");
         List<String> bad = new ArrayList<>();
         for (Path file : javaFiles(SRC.resolve("view"))) {
             List<String> lines = Files.readAllLines(file);
@@ -214,6 +236,13 @@ class CleanArchitectureTest {
         assertTrue(EnemyDropsDataAccessInterface.class.isAssignableFrom(EnemyDropsDataAccess.class));
     }
 
+    @Test
+    void battleRenderingDoesNotDependOnStorageOrTheBattleEntity() throws IOException {
+        List<String> bad = importViolations(SRC.resolve("view"), "data_access");
+        bad.addAll(importViolations(SRC.resolve("view/BattleView.java"), "entity.Battle"));
+        assertTrue(bad.isEmpty(), "battle rendering imports storage or the battle entity: " + bad);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private static List<String> importViolations(Path root, String... forbidden) throws IOException {
@@ -222,7 +251,7 @@ class CleanArchitectureTest {
             for (String line : Files.readAllLines(file)) {
                 String trimmed = line.trim();
                 for (String outer : forbidden) {
-                    if (trimmed.startsWith("import " + outer + ".")) {
+                    if (trimmed.startsWith("import " + outer + ".") || trimmed.equals("import " + outer + ";")) {
                         found.add(SRC.relativize(file) + ": " + trimmed);
                     }
                 }

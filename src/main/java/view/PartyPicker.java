@@ -1,4 +1,4 @@
-package app;
+package view;
 
 import interface_adapter.party.PartyController;
 import interface_adapter.party.PartyViewModel;
@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-final class PartyPicker extends JPanel {
+public final class PartyPicker extends JPanel {
     private static final int CAPACITY = 5;
     private final List<Row> team = new ArrayList<>();
     private final List<JButton> slots = new ArrayList<>();
@@ -33,7 +33,7 @@ final class PartyPicker extends JPanel {
     private int activeSlot = -1;
     private boolean loading;
 
-    PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
+    public PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
         super(new BorderLayout(12, 14));
         setBackground(GameWindowStyle.BACKGROUND);
         setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));

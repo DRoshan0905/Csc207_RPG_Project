@@ -1,6 +1,7 @@
 package use_case.enemy_drops;
 
 import java.util.List;
+import java.util.StringJoiner;
 
 public class EnemyDropsOutputData {
 
@@ -31,5 +32,15 @@ public class EnemyDropsOutputData {
 
     public List<Drop> getDrops() {
         return drops;
+    }
+
+    public String getMessage() {
+        StringJoiner lines = new StringJoiner("\n");
+        for (Drop drop : drops) {
+            String item = drop.getItemName();
+            String article = "AEIOUaeiou".indexOf(item.charAt(0)) >= 0 ? "an" : "a";
+            lines.add(drop.getEnemyName() + " dropped " + article + " " + item + "!");
+        }
+        return lines.toString();
     }
 }

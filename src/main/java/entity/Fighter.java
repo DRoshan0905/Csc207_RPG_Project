@@ -77,20 +77,20 @@ public class Fighter implements ItemTarget {
         return boss;
     }
 
-    GameState.FighterState snapshot(String id) {
-        List<GameState.PoisonState> poison = new ArrayList<>();
+    BattleSnapshot.FighterState snapshot(String id) {
+        List<BattleSnapshot.PoisonState> poison = new ArrayList<>();
         for (StatusEffect effect : effects) {
             if (!(effect instanceof PoisonEffect)) {
                 throw new IllegalStateException("Cannot save status effect: " + effect.getName());
             }
             poison.add(((PoisonEffect) effect).snapshot());
         }
-        return new GameState.FighterState(id, assetId, name, player, maxHp, hp, attack,
+        return new BattleSnapshot.FighterState(id, assetId, name, player, maxHp, hp, attack,
                 defense, speed, alive() && guarding, boss, wavesCleared, finishingBlows,
                 attackBonus, defenseBonus, hpBonus, boosts, reductions, poison);
     }
 
-    static Fighter restore(GameState.FighterState state) {
+    static Fighter restore(BattleSnapshot.FighterState state) {
         Fighter fighter = new Fighter(state.name, state.player, state.maxHp, state.attack,
                 state.defense, state.speed, state.boss, state.assetId);
         fighter.hp = state.hp;
@@ -102,7 +102,7 @@ public class Fighter implements ItemTarget {
         fighter.hpBonus = state.hpBonus;
         fighter.boosts.putAll(state.boosts);
         fighter.reductions.putAll(state.reductions);
-        for (GameState.PoisonState poison : state.poison) {
+        for (BattleSnapshot.PoisonState poison : state.poison) {
             fighter.addEffect(new PoisonEffect(poison.percentOfMaxHp, poison.turnsLeft));
         }
         return fighter;

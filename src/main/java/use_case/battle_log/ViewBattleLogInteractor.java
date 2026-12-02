@@ -1,0 +1,16 @@
+package use_case.battle_log;
+
+import entity.Battle;
+
+public final class ViewBattleLogInteractor implements BattleLogInputBoundary {
+    private final Battle battle;
+
+    public ViewBattleLogInteractor(Battle battle) {
+        this.battle = battle;
+    }
+
+    @Override
+    public BattleLogOutputData execute() {
+        return new BattleLogOutputData(battle.getLog(), battle.ended, null);
+    }
+}
