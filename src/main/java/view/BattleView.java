@@ -540,7 +540,10 @@ public class BattleView extends JPanel {
         }
 
         if (itemMenu.select(point, dialogueBox())) {
-            beginItemTargeting();
+            cancelTargeting();
+            if (itemMenu.hasSelection()) {
+                beginItemTargeting();
+            }
             return;
         }
 
@@ -586,8 +589,10 @@ public class BattleView extends JPanel {
     private void confirmOrSelectItem() {
         if (targetSelection != null) {
             confirmTarget();
-        } else if (canAct() && itemMenu.isOpen() && itemMenu.selectHighlighted()) {
-            beginItemTargeting();
+        } else if (canAct() && itemMenu.isOpen()) {
+            if (itemMenu.selectHighlighted()) {
+                beginItemTargeting();
+            }
         }
     }
 
