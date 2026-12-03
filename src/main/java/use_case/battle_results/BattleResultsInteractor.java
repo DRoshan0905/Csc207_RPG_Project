@@ -29,13 +29,13 @@ public class BattleResultsInteractor implements BattleResultsInputBoundary {
 
     @Override
     public void execute() {
-        if (!battle.ended) {
+        if (!battle.isEnded()) {
             presenter.prepareFailView("The battle isn't over yet.");
             return;
         }
 
-        int heroesStanding = (int) battle.players.stream().filter(Fighter::alive).count();
-        int enemiesDefeated = (int) battle.enemies.stream().filter(e -> !e.alive()).count();
+        int heroesStanding = (int) battle.getPlayers().stream().filter(Fighter::alive).count();
+        int enemiesDefeated = (int) battle.getEnemies().stream().filter(e -> !e.alive()).count();
 
         presenter.prepareSuccessView(new BattleResultsOutputData(
                 battle.isVictory(),
@@ -44,8 +44,8 @@ public class BattleResultsInteractor implements BattleResultsInputBoundary {
                 battle.getTurnsTaken(),
                 inventory.getUsedCount() - itemsUsedAtStart,
                 heroesStanding,
-                battle.players.size(),
+                battle.getPlayers().size(),
                 enemiesDefeated,
-                battle.enemies.size()));
+                battle.getEnemies().size()));
     }
 }

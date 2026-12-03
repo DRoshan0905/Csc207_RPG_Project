@@ -48,7 +48,7 @@ class NextTurnInteractorTest {
 
         new NextTurnInteractor(battle, presenter).execute();
 
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
         assertTrue(presenter.output.isBattleEnded());
         assertEquals("", presenter.output.getNextFighterName());
         assertEquals(1, battle.getTurnsTaken());

@@ -35,14 +35,14 @@ class SaveStateTest {
         Battle loaded = Battle.restore(checkpoint);
 
         assertEquals(2, loaded.getWave());
-        assertTrue(loaded.enemies.get(0).isBoss());
-        assertEquals("slime", loaded.enemies.get(0).assetId);
+        assertTrue(loaded.getEnemies().get(0).isBoss());
+        assertEquals("slime", loaded.getEnemies().get(0).assetId);
         assertEquals("Slime Boss", loaded.current().name);
         assertArrayEquals(bossWave.preview(4).stream().map(f -> f.name).toArray(),
                 loaded.preview(4).stream().map(f -> f.name).toArray(), "Turn preview");
-        Fighter restoredHero = loaded.players.get(0);
+        Fighter restoredHero = loaded.getPlayers().get(0);
         assertTrue(restoredHero.guarding);
-        assertFalse(loaded.players.get(1).alive());
+        assertFalse(loaded.getPlayers().get(1).alive());
         assertEquals(hero.getMaxHp(), restoredHero.getMaxHp());
         assertEquals(hero.getAttack(), restoredHero.getAttack());
         assertEquals(hero.getDefense(), restoredHero.getDefense());

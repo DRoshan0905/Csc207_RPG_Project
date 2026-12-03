@@ -138,7 +138,7 @@ public class Main {
                 try {
                     GameAssets assets = get();
                     if (previous != null) {
-                        Battle next = waveProgression.nextWave(previous.battle, assets.battle.enemies);
+                        Battle next = waveProgression.nextWave(previous.battle, assets.battle.getEnemies());
                         assets.useNextBattle(next, previous);
                     } else if (!continuing) {
                         window.startNewRun();
@@ -216,7 +216,7 @@ public class Main {
             window.setVisible(true);
         }
         music.enter(battle, assets.backgroundId);
-        if (continuing && battle.ended) {
+        if (continuing && battle.isEnded()) {
             showResults(window, dataAccess, assets, view[0], resultsController, resultsViewModel);
         }
     }

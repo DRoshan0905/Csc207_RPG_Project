@@ -131,7 +131,7 @@ class BattleCombatTest {
 
         battle.attack(enemy);
 
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
         assertTrue(battle.isVictory());
     }
 

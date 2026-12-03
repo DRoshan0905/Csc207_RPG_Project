@@ -40,7 +40,7 @@ class JsonGameSaveRepositoryTest {
         Battle battle = Battle.restore(loaded.battle);
         assertEquals("Slime", battle.current().name);
         assertEquals(1, battle.getTurnsTaken());
-        assertEquals(35, battle.players.get(0).getAttack());
+        assertEquals(35, battle.getPlayers().get(0).getAttack());
         assertEquals(5, battle.current().getDefense());
         assertEquals(2, battle.current().getEffects().get(0).getTurnsLeft());
         assertTrue(battle.current().startTurn().contains("5 poison damage"));
@@ -82,7 +82,7 @@ class JsonGameSaveRepositoryTest {
         assertEquals(19, loaded.backgroundId);
         assertEquals(2, loaded.inventory.get("Potion"));
         assertEquals(List.of("Wave 1, turn 1: Warrior braces for the next hit."), loaded.battle.log);
-        assertTrue(Battle.restore(loaded.battle).players.get(0).guarding);
+        assertTrue(Battle.restore(loaded.battle).getPlayers().get(0).guarding);
         assertEquals(json.toString(), Files.readString(path));
     }
 

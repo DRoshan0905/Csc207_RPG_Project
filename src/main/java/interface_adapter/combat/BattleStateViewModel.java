@@ -12,8 +12,8 @@ public final class BattleStateViewModel {
 
     public BattleStateViewModel(Battle battle) {
         this.battle = battle;
-        players = List.copyOf(battle.players);
-        enemies = List.copyOf(battle.enemies);
+        players = List.copyOf(battle.getPlayers());
+        enemies = List.copyOf(battle.getEnemies());
     }
 
     public List<Fighter> players() {
@@ -29,7 +29,7 @@ public final class BattleStateViewModel {
     }
 
     public boolean isEnded() {
-        return battle.ended;
+        return battle.isEnded();
     }
 
     public int wave() {

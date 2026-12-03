@@ -39,14 +39,14 @@ public class GameAssets {
 
     public void useNextBattle(Battle next, GameAssets previous) {
         Map<Fighter, Art> nextArt = new HashMap<>();
-        for (Fighter hero : next.players) {
+        for (Fighter hero : next.getPlayers()) {
             nextArt.put(hero, previous.art.get(hero));
         }
         Map<String, Art> bySpecies = new HashMap<>();
-        for (Fighter enemy : battle.enemies) {
+        for (Fighter enemy : battle.getEnemies()) {
             bySpecies.put(enemy.assetId, art.get(enemy));
         }
-        for (Fighter enemy : next.enemies) {
+        for (Fighter enemy : next.getEnemies()) {
             nextArt.put(enemy, bySpecies.get(enemy.assetId));
         }
         art.clear();

@@ -9,8 +9,8 @@ import java.util.Random;
 
 public class Battle {
 
-    public final List<Fighter> players;
-    public final List<Fighter> enemies;
+    private final List<Fighter> players;
+    private final List<Fighter> enemies;
 
     private final TurnScheduler turnScheduler;
     private final DamagePolicy damagePolicy;
@@ -21,7 +21,7 @@ public class Battle {
     private int turnsTaken;
     private boolean lastTurnCounted;
 
-    public boolean ended;
+    private boolean ended;
 
     private boolean escaped;
 

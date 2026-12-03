@@ -41,7 +41,7 @@ class GameAssetsTest {
         assertSame(next, encounter.battle);
         assertEquals(1, encounter.inventory.count(potion));
         assertSame(heroArt, encounter.art.get(hero));
-        assertSame(batArt, encounter.art.get(next.enemies.get(0)));
+        assertSame(batArt, encounter.art.get(next.getEnemies().get(0)));
         assertEquals(2, encounter.art.size());
     }
 }

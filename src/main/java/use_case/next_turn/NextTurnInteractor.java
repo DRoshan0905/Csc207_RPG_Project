@@ -21,6 +21,6 @@ public class NextTurnInteractor implements NextTurnInputBoundary {
         battle.next();
         Fighter next = battle.current();
         presenter.prepareSuccessView(new NextTurnOutputData(
-                battle.ended, next == null ? "" : next.name));
+                battle.isEnded(), next == null ? "" : next.name));
     }
 }

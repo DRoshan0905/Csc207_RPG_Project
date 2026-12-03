@@ -65,7 +65,7 @@ class FinishingBlowTest {
         battle.attack(second);
         Battle next = new WaveProgression().nextWave(battle, List.of(enemy(1)));
 
-        assertSame(hero, next.players.get(0));
+        assertSame(hero, next.getPlayers().get(0));
         assertEquals(2, hero.getFinishingBlows());
         assertEquals(32, hero.getAttack());
         Fighter newRunHero = new Fighter("Warrior", true, 100, 30, 20, 90);

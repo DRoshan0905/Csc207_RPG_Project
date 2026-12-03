@@ -63,7 +63,7 @@ class RunInteractorTest {
         assertEquals(60, presenter.output.getChancePercent());
         assertEquals("Bowman", presenter.output.getRunnerName());
         assertTrue(battle.isEscaped());
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
     }
 
     @Test
@@ -97,7 +97,7 @@ class RunInteractorTest {
         new RunInteractor(battle, presenter, () -> 0.6).execute();
 
         assertFalse(presenter.output.isEscaped());
-        assertFalse(battle.ended);
+        assertFalse(battle.isEnded());
         assertNull(presenter.error);
     }
 
@@ -110,7 +110,7 @@ class RunInteractorTest {
 
         assertEquals("You can't run from a boss!", presenter.error);
         assertNull(presenter.output);
-        assertFalse(battle.ended);
+        assertFalse(battle.isEnded());
     }
 
     @Test
@@ -121,7 +121,7 @@ class RunInteractorTest {
         new RunInteractor(battle, presenter, () -> 0.0).execute();
 
         assertEquals("You can't run right now.", presenter.error);
-        assertFalse(battle.ended);
+        assertFalse(battle.isEnded());
     }
 
     @Test

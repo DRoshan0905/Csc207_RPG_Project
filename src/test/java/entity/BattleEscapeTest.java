@@ -20,7 +20,7 @@ class BattleEscapeTest {
 
         battle.escape();
 
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
         assertTrue(battle.isEscaped());
         assertFalse(battle.isVictory());
         assertNull(battle.current());
@@ -34,7 +34,7 @@ class BattleEscapeTest {
         battle.escape();
         battle.next();
 
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
     }
 
     @Test

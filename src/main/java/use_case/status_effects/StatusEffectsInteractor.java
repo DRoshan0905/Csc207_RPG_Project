@@ -23,9 +23,9 @@ public class StatusEffectsInteractor implements StatusEffectsInputBoundary {
     public void execute() {
         List<String> messages = new ArrayList<>();
         int checked = 0;
-        int fighters = battle.players.size() + battle.enemies.size();
+        int fighters = battle.getPlayers().size() + battle.getEnemies().size();
 
-        while (!battle.ended && checked < fighters) {
+        while (!battle.isEnded() && checked < fighters) {
             Fighter current = battle.current();
             if (current == null) {
                 break;
