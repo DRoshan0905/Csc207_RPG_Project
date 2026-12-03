@@ -24,6 +24,9 @@ import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
 import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_turn.EnemyTurnController;
+import interface_adapter.enemy_turn.EnemyTurnPresenter;
+import interface_adapter.enemy_turn.EnemyTurnViewModel;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
@@ -48,6 +51,7 @@ import use_case.WaveProgressionInputBoundary;
 import use_case.battle_log.ViewBattleLogInteractor;
 import use_case.battle_results.BattleResultsInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
+import use_case.enemy_turn.EnemyTurnInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import use_case.next_turn.NextTurnInteractor;
@@ -185,6 +189,9 @@ public class Main {
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
         NextTurnController nextTurnController = new NextTurnController(
                 new NextTurnInteractor(battle, new NextTurnPresenter(new NextTurnViewModel())));
+        EnemyTurnViewModel enemyTurnViewModel = new EnemyTurnViewModel();
+        EnemyTurnController enemyTurnController = new EnemyTurnController(
+                new EnemyTurnInteractor(battle, random::nextInt, new EnemyTurnPresenter(enemyTurnViewModel)));
 
         BattleResultsViewModel resultsViewModel = new BattleResultsViewModel();
         // Created now so it counts only the items used during this battle.
@@ -198,6 +205,7 @@ public class Main {
                 effectsController, effectsViewModel,
                 dropsController, dropsViewModel,
                 runController, runViewModel, nextTurnController,
+                enemyTurnController, enemyTurnViewModel,
                 () -> showResults(window, dataAccess, assets, view[0],
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());

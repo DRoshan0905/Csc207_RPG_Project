@@ -8,6 +8,8 @@ import interface_adapter.combat.BattleStateViewModel;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
 import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.enemy_turn.EnemyTurnController;
+import interface_adapter.enemy_turn.EnemyTurnViewModel;
 import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.next_turn.NextTurnController;
@@ -114,6 +116,8 @@ public class BattleView extends JPanel {
     private final EnemyDropsController dropsController;
     private final EnemyDropsViewModel dropsViewModel;
     private final RunController runController;
+    private final EnemyTurnController enemyTurnController;
+    private final EnemyTurnViewModel enemyTurnViewModel;
     private final NextTurnController nextTurnController;
 
     private final Map<String, Combat.Action> actions;
@@ -191,6 +195,8 @@ public class BattleView extends JPanel {
             RunController runController,
             RunViewModel runViewModel,
             NextTurnController nextTurnController,
+            EnemyTurnController enemyTurnController,
+            EnemyTurnViewModel enemyTurnViewModel,
             Runnable onBattleEnded) {
 
         this.assets = assets;
@@ -208,6 +214,8 @@ public class BattleView extends JPanel {
         this.dropsController = dropsController;
         this.dropsViewModel = dropsViewModel;
         this.runController = runController;
+        this.enemyTurnController = enemyTurnController;
+        this.enemyTurnViewModel = enemyTurnViewModel;
         this.nextTurnController = nextTurnController;
 
         this.buttons = new ArrayList<>(actions.keySet());
@@ -806,38 +814,18 @@ public class BattleView extends JPanel {
 
             finishTurn();
 
-            // Enemy AI.
+            // Enemy turn: the EnemyTurn use case picks the target; the view animates it.
         } else if (phase == 0
                 && battle.current() != null
                 && !battle.current().player
                 && now - readyAt
                 >= ENEMY_WAIT_MS) {
 
-            List<Fighter> living =
-                    new ArrayList<>();
+            enemyTurnController.execute();
+            int index = enemyTurnViewModel.getTargetIndex();
 
-            for (Fighter fighter :
-                    battle.players()) {
-
-                if (fighter.alive()) {
-                    living.add(fighter);
-                }
-            }
-
-            if (!living.isEmpty()) {
-
-                int index =
-                        java.util.concurrent
-                                .ThreadLocalRandom
-                                .current()
-                                .nextInt(
-                                        living.size()
-                                );
-
-                startAttack(
-                        living.get(index),
-                        "Attack"
-                );
+            if (index >= 0) {
+                startAttack(battle.players().get(index), "Attack");
             }
         }
     }
