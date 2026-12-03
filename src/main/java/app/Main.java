@@ -1,6 +1,10 @@
 package app;
 
 import data_access.GameAssets;
+import data_access.music.BattleMusicPlayer;
+import use_case.music.BattleMusic;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import data_access.GameDataAccessInterface;
 import data_access.EnemyDropsDataAccess;
 import data_access.GameDataAccessObject;
@@ -76,6 +80,7 @@ public class Main {
     private static final int RESULTS_DELAY_MS = 1400;
     private final WaveProgressionInputBoundary waveProgression = new WaveProgression();
     private final EncounterInputBoundary encounters = new EncounterInteractor(new Random()::nextInt);
+    private final BattleMusic music = new BattleMusic(new BattleMusicPlayer());
     private final Clock clock = Clock.systemUTC();
     private final GameSaveRepository repository = new JsonGameSaveRepository(
             Path.of(System.getProperty("user.home"), ".rpg-project", "save.json"));
@@ -88,6 +93,12 @@ public class Main {
     private void start() {
         GameDataAccessInterface dataAccess = new GameDataAccessObject();
         GameWindow window = new GameWindow(loader);
+        window.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent event) {
+                music.close();
+            }
+        });
         window.setMinimumSize(new Dimension(1120, 700));
         window.showTitleMenu(() -> chooseParty(window, dataAccess),
                 () -> loadBattle(window, dataAccess, null, true, () -> dataAccess.load(loader.load())));
@@ -204,6 +215,7 @@ public class Main {
             window.setLocationRelativeTo(null);
             window.setVisible(true);
         }
+        music.enter(battle, assets.backgroundId);
         if (continuing && battle.ended) {
             showResults(window, dataAccess, assets, view[0], resultsController, resultsViewModel);
         }
@@ -230,6 +242,7 @@ public class Main {
                             () -> dataAccess.load(encounters.prepareNextWave(assets.battle))),
                     () -> chooseParty(window, dataAccess),
                     window::requestExit);
+            music.leave();
             resultsController.showResults();
             window.setContentPane(window.withSaveControls(results));
             window.validate();

@@ -95,3 +95,9 @@ Notes
 - Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
 - The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
 - New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.
+
+### Battle music
+
+Each of the 24 numbered battle backgrounds has its own instrumental loop. Boss fights override the scenery with a faster, low-register theme. Continue starts the saved environment or boss theme from the beginning. Music ends at the results screen or when the game window closes. Playback uses Java Sound and works offline.
+
+The soundtrack consists of original synthesized scores created for this project. The bundled PCM WAV files are in `src/main/resources/music/`. The score definitions and reproducible renderer are in `tools/render_soundtrack.py` (Python 3 and NumPy are only needed to rebuild the recordings).
