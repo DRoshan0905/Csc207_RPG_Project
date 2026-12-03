@@ -34,12 +34,12 @@ public class RunInteractor implements RunInputBoundary {
     public void execute() {
         Fighter runner = battle.current();
 
-        if (battle.ended || runner == null || !runner.player) {
+        if (battle.isEnded() || runner == null || !runner.player) {
             presenter.prepareFailView("You can't run right now.");
             return;
         }
 
-        if (battle.enemies.stream().anyMatch(e -> e.alive() && e.isBoss())) {
+        if (battle.getEnemies().stream().anyMatch(e -> e.alive() && e.isBoss())) {
             presenter.prepareFailView("You can't run from a boss!");
             return;
         }
@@ -59,8 +59,8 @@ public class RunInteractor implements RunInputBoundary {
 
     /** The chance from 0 to 1 that the party gets away. */
     public static double escapeChance(Battle battle) {
-        double party = averageSpeed(battle.players);
-        double enemies = averageSpeed(battle.enemies);
+        double party = averageSpeed(battle.getPlayers());
+        double enemies = averageSpeed(battle.getEnemies());
 
         if (party + enemies == 0) {
             return MIN_CHANCE;

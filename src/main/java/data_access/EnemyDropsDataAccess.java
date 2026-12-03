@@ -22,7 +22,7 @@ public class EnemyDropsDataAccess implements EnemyDropsDataAccessInterface {
 
     @Override
     public List<Fighter> getEnemies() {
-        return battle.enemies;
+        return battle.getEnemies();
     }
 
     @Override

@@ -23,9 +23,12 @@ import interface_adapter.SaveGameController;
 import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.battle_results.BattleResultsViewModel;
-import interface_adapter.enemy_drops.EnemyDropsController;
-import interface_adapter.enemy_drops.EnemyDropsPresenter;
-import interface_adapter.enemy_drops.EnemyDropsViewModel;
+import interface_adapter.end_turn.EndTurnController;
+import interface_adapter.end_turn.EndTurnPresenter;
+import interface_adapter.end_turn.EndTurnViewModel;
+import interface_adapter.enemy_turn.EnemyTurnController;
+import interface_adapter.enemy_turn.EnemyTurnPresenter;
+import interface_adapter.enemy_turn.EnemyTurnViewModel;
 import interface_adapter.items.ItemsViewModel;
 import interface_adapter.combat.BattleStateViewModel;
 import interface_adapter.combat.BattleViewModel;
@@ -34,12 +37,6 @@ import interface_adapter.combat.CombatPresenter;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
 import interface_adapter.run.RunViewModel;
-import interface_adapter.next_turn.NextTurnController;
-import interface_adapter.next_turn.NextTurnPresenter;
-import interface_adapter.next_turn.NextTurnViewModel;
-import interface_adapter.status_effects.StatusEffectsController;
-import interface_adapter.status_effects.StatusEffectsPresenter;
-import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 import use_case.encounter.EncounterInputBoundary;
 import use_case.encounter.EncounterInteractor;
@@ -47,7 +44,9 @@ import use_case.WaveProgression;
 import use_case.WaveProgressionInputBoundary;
 import use_case.battle_log.ViewBattleLogInteractor;
 import use_case.battle_results.BattleResultsInteractor;
+import use_case.end_turn.EndTurnInteractor;
 import use_case.enemy_drops.EnemyDropsInteractor;
+import use_case.enemy_turn.EnemyTurnInteractor;
 import view.BattleResultsView;
 import use_case.run.RunInteractor;
 import use_case.next_turn.NextTurnInteractor;
@@ -139,7 +138,7 @@ public class Main {
                 try {
                     GameAssets assets = get();
                     if (previous != null) {
-                        Battle next = waveProgression.nextWave(previous.battle, assets.battle.enemies);
+                        Battle next = waveProgression.nextWave(previous.battle, assets.battle.getEnemies());
                         assets.useNextBattle(next, previous);
                     } else if (!continuing) {
                         window.startNewRun();
@@ -172,19 +171,20 @@ public class Main {
         ItemsViewModel itemsViewModel = new ItemsViewModel();
         ItemMenuView itemMenu = ItemMenuFactory.create(battle, assets.inventory, assets.icons, itemsViewModel);
 
-        StatusEffectsViewModel effectsViewModel = new StatusEffectsViewModel();
-        StatusEffectsController effectsController = new StatusEffectsController(
-                new StatusEffectsInteractor(battle, new StatusEffectsPresenter(effectsViewModel)));
-        EnemyDropsViewModel dropsViewModel = new EnemyDropsViewModel();
         Random random = new Random();
-        EnemyDropsController dropsController = new EnemyDropsController(new EnemyDropsInteractor(
-                new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables),
-                new EnemyDropsPresenter(dropsViewModel), random::nextDouble, continuing));
+        EnemyDropsDataAccess dropsData = new EnemyDropsDataAccess(battle, assets.inventory, assets.dropTables);
+        EndTurnViewModel endTurnViewModel = new EndTurnViewModel();
+        EndTurnController endTurnController = new EndTurnController(new EndTurnInteractor(
+                output -> new EnemyDropsInteractor(dropsData, output, random::nextDouble, continuing),
+                output -> new NextTurnInteractor(battle, output),
+                output -> new StatusEffectsInteractor(battle, output),
+                new EndTurnPresenter(endTurnViewModel)));
         RunViewModel runViewModel = new RunViewModel();
         RunController runController = new RunController(
                 new RunInteractor(battle, new RunPresenter(runViewModel), random::nextDouble));
-        NextTurnController nextTurnController = new NextTurnController(
-                new NextTurnInteractor(battle, new NextTurnPresenter(new NextTurnViewModel())));
+        EnemyTurnViewModel enemyTurnViewModel = new EnemyTurnViewModel();
+        EnemyTurnController enemyTurnController = new EnemyTurnController(
+                new EnemyTurnInteractor(battle, random::nextInt, new EnemyTurnPresenter(enemyTurnViewModel)));
 
         BattleResultsViewModel resultsViewModel = new BattleResultsViewModel();
         // Created now so it counts only the items used during this battle.
@@ -195,9 +195,9 @@ public class Main {
         BattleView[] view = new BattleView[1];
         view[0] = new BattleView(assets.visuals(), new BattleStateViewModel(battle), controller, viewModel,
                 actions, itemMenu, itemsViewModel,
-                effectsController, effectsViewModel,
-                dropsController, dropsViewModel,
-                runController, runViewModel, nextTurnController,
+                endTurnController, endTurnViewModel,
+                runController, runViewModel,
+                enemyTurnController, enemyTurnViewModel,
                 () -> showResults(window, dataAccess, assets, view[0],
                         resultsController, resultsViewModel));
         JPanel content = new JPanel(new BorderLayout());
@@ -216,7 +216,7 @@ public class Main {
             window.setVisible(true);
         }
         music.enter(battle, assets.backgroundId);
-        if (continuing && battle.ended) {
+        if (continuing && battle.isEnded()) {
             showResults(window, dataAccess, assets, view[0], resultsController, resultsViewModel);
         }
     }

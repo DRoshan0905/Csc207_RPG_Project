@@ -24,12 +24,12 @@ public class BattleItemDataAccess implements ItemDataAccessInterface {
 
     @Override
     public List<? extends ItemTarget> getHeroes() {
-        return battle.players;
+        return battle.getPlayers();
     }
 
     @Override
     public List<? extends ItemTarget> getEnemies() {
-        return battle.enemies;
+        return battle.getEnemies();
     }
 
     @Override
@@ -44,7 +44,7 @@ public class BattleItemDataAccess implements ItemDataAccessInterface {
 
     @Override
     public boolean isHeroTurn() {
-        return !battle.ended
+        return !battle.isEnded()
                 && battle.current() != null
                 && battle.current().player;
     }

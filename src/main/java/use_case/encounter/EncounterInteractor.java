@@ -30,7 +30,7 @@ public final class EncounterInteractor implements EncounterInputBoundary {
         if (!completed.isVictory()) {
             throw new IllegalArgumentException("Win the current battle before advancing.");
         }
-        return draw(completed.players, completed.getWave() + 1);
+        return draw(completed.getPlayers(), completed.getWave() + 1);
     }
 
     private Encounter draw(List<Fighter> heroes, int wave) {

@@ -11,6 +11,6 @@ public final class ViewBattleLogInteractor implements BattleLogInputBoundary {
 
     @Override
     public BattleLogOutputData execute() {
-        return new BattleLogOutputData(battle.getLog(), battle.ended, null);
+        return new BattleLogOutputData(battle.getLog(), battle.isEnded(), null);
     }
 }

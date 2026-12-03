@@ -9,8 +9,8 @@ import java.util.Random;
 
 public class Battle {
 
-    public final List<Fighter> players;
-    public final List<Fighter> enemies;
+    private final List<Fighter> players;
+    private final List<Fighter> enemies;
 
     private final TurnScheduler turnScheduler;
     private final DamagePolicy damagePolicy;
@@ -21,7 +21,7 @@ public class Battle {
     private int turnsTaken;
     private boolean lastTurnCounted;
 
-    public boolean ended;
+    private boolean ended;
 
     private boolean escaped;
 
@@ -119,6 +119,21 @@ public class Battle {
     }
 
     /** True once the party has run away. Ends the battle without a winner. */
+    /** The heroes, in party order. Read-only; change fighters through their own methods. */
+    public List<Fighter> getPlayers() {
+        return java.util.Collections.unmodifiableList(players);
+    }
+
+    /** The enemies, in display order. Read-only. */
+    public List<Fighter> getEnemies() {
+        return java.util.Collections.unmodifiableList(enemies);
+    }
+
+    /** True once the battle is won, lost or escaped. */
+    public boolean isEnded() {
+        return ended;
+    }
+
     public boolean isEscaped() {
         return escaped;
     }

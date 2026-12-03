@@ -30,10 +30,10 @@ public class WaveProgression implements WaveProgressionInputBoundary {
             enemies.add(new Fighter(name, false, hp, attack,
                     enemy.defense + 2 * cleared, enemy.speed, bossWave, enemy.assetId));
         }
-        for (Fighter hero : completed.players) {
+        for (Fighter hero : completed.getPlayers()) {
             hero.advanceWave();
         }
-        Battle next = new Battle(completed.players, enemies, wave);
+        Battle next = new Battle(completed.getPlayers(), enemies, wave);
         next.carryLogFrom(completed);
         return next;
     }

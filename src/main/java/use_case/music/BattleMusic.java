@@ -14,14 +14,14 @@ public final class BattleMusic {
     }
 
     public void enter(Battle battle, int backgroundId) {
-        if (battle.ended) {
+        if (battle.isEnded()) {
             player.stop();
             return;
         }
         if (backgroundId < 1 || backgroundId > Encounter.BACKGROUNDS) {
             throw new IllegalArgumentException("Unknown battle background: " + backgroundId);
         }
-        String track = battle.enemies.stream().anyMatch(Fighter::isBoss)
+        String track = battle.getEnemies().stream().anyMatch(Fighter::isBoss)
                 ? "boss" : String.format(Locale.ROOT, "%02d", backgroundId);
         player.play(track);
     }

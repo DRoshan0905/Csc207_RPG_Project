@@ -87,7 +87,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     @Override
     public GameAssets load(GameState state) throws Exception {
         Battle restored = Battle.restore(state.battle);
-        if (restored.players.size() > 5 || restored.enemies.size() > Encounter.ORDINARY_ENEMIES) {
+        if (restored.getPlayers().size() > 5 || restored.getEnemies().size() > Encounter.ORDINARY_ENEMIES) {
             throw new IOException("The saved encounter has too many fighters.");
         }
         GameAssets game = load(new Encounter(restored, state.backgroundId));
@@ -103,7 +103,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         game.background = image("backgrounds/" + game.backgroundId + ".png");
 
         Map<String, BattleArt.Art> byId = new HashMap<>();
-        for (Fighter hero : game.battle.players) {
+        for (Fighter hero : game.battle.getPlayers()) {
             BattleArt.Art art = byId.get(hero.assetId);
             if (art == null) {
                 art = loadHeroArt(hero.assetId);
@@ -112,7 +112,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             game.art.put(hero, art);
         }
         byId.clear();
-        for (Fighter enemy : game.battle.enemies) {
+        for (Fighter enemy : game.battle.getEnemies()) {
             BattleArt.Art art = byId.get(enemy.assetId);
             if (art == null) {
                 art = loadEnemyArt(enemy.assetId);

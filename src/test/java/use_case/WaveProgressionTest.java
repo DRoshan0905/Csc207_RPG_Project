@@ -32,9 +32,9 @@ class WaveProgressionTest {
         assertEquals(21, hero.getDefense());
         assertFalse(hero.guarding);
         assertFalse(ally.alive());
-        assertEquals(10, next.enemies.get(0).getDefense());
+        assertEquals(10, next.getEnemies().get(0).getDefense());
         assertEquals(50, baseEnemy.hp);
-        assertFalse(next.ended);
+        assertFalse(next.isEnded());
     }
 
     @Test
@@ -45,8 +45,8 @@ class WaveProgressionTest {
         first.attack(enemy);
         Battle second = progression.nextWave(first, encounter);
         assertEquals(2, second.getWave());
-        assertEquals(1, second.enemies.size());
-        Fighter boss = second.enemies.get(0);
+        assertEquals(1, second.getEnemies().size());
+        Fighter boss = second.getEnemies().get(0);
         assertTrue(boss.isBoss());
         assertEquals("Bat Boss", boss.name);
         assertEquals(50, boss.getMaxHp());
@@ -58,21 +58,21 @@ class WaveProgressionTest {
         assertTrue(second.isVictory());
         Battle third = progression.nextWave(second, encounter);
         assertEquals(3, third.getWave());
-        assertEquals(2, third.enemies.size());
-        assertTrue(third.enemies.stream().noneMatch(Fighter::isBoss));
-        assertEquals(40, third.enemies.get(0).getMaxHp());
-        assertEquals(16, third.enemies.get(0).getAttack());
+        assertEquals(2, third.getEnemies().size());
+        assertTrue(third.getEnemies().stream().noneMatch(Fighter::isBoss));
+        assertEquals(40, third.getEnemies().get(0).getMaxHp());
+        assertEquals(16, third.getEnemies().get(0).getAttack());
         defeatEnemies(third);
         Battle fourth = progression.nextWave(third, encounter);
         assertEquals(4, fourth.getWave());
-        assertEquals(1, fourth.enemies.size());
-        assertTrue(fourth.enemies.get(0).isBoss());
-        assertEquals(110, fourth.enemies.get(0).getMaxHp());
-        assertEquals(24, fourth.enemies.get(0).getAttack());
+        assertEquals(1, fourth.getEnemies().size());
+        assertTrue(fourth.getEnemies().get(0).isBoss());
+        assertEquals(110, fourth.getEnemies().get(0).getMaxHp());
+        assertEquals(24, fourth.getEnemies().get(0).getAttack());
     }
 
     private void defeatEnemies(Battle battle) {
-        for (Fighter target : battle.enemies) {
+        for (Fighter target : battle.getEnemies()) {
             while (target.alive()) {
                 battle.attack(target);
             }
@@ -85,7 +85,7 @@ class WaveProgressionTest {
         hero.takeDamage(100);
         ally.takeDamage(80);
         first.next();
-        assertTrue(first.ended);
+        assertTrue(first.isEnded());
         assertFalse(first.isVictory());
         assertThrows(IllegalArgumentException.class, () -> progression.nextWave(first, List.of(enemy)));
         assertEquals(100, hero.getMaxHp());

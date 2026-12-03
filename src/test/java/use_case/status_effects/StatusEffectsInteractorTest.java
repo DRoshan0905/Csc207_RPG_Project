@@ -65,7 +65,7 @@ class StatusEffectsInteractorTest {
 
         new StatusEffectsInteractor(battle, presenter).execute();
 
-        assertTrue(battle.ended);
+        assertTrue(battle.isEnded());
         assertTrue(battle.isVictory());
     }
 
