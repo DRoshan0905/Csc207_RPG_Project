@@ -7,16 +7,13 @@ import entity.StatusEffect;
 import interface_adapter.combat.BattleStateViewModel;
 import interface_adapter.combat.BattleViewModel;
 import interface_adapter.combat.CombatController;
-import interface_adapter.enemy_drops.EnemyDropsController;
+import interface_adapter.end_turn.EndTurnController;
+import interface_adapter.end_turn.EndTurnViewModel;
 import interface_adapter.enemy_turn.EnemyTurnController;
 import interface_adapter.enemy_turn.EnemyTurnViewModel;
-import interface_adapter.enemy_drops.EnemyDropsViewModel;
 import interface_adapter.items.ItemsViewModel;
-import interface_adapter.next_turn.NextTurnController;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunViewModel;
-import interface_adapter.status_effects.StatusEffectsController;
-import interface_adapter.status_effects.StatusEffectsViewModel;
 import use_case.Combat;
 import use_case.targeting.TargetSelection;
 import use_case.targeting.TargetRule;
@@ -111,14 +108,11 @@ public class BattleView extends JPanel {
     private final BattleViewModel viewModel;
     private final Runnable onBattleEnded;
     private boolean endReported;
-    private final StatusEffectsController effectsController;
-    private final StatusEffectsViewModel effectsViewModel;
-    private final EnemyDropsController dropsController;
-    private final EnemyDropsViewModel dropsViewModel;
+    private final EndTurnController endTurnController;
+    private final EndTurnViewModel endTurnViewModel;
     private final RunController runController;
     private final EnemyTurnController enemyTurnController;
     private final EnemyTurnViewModel enemyTurnViewModel;
-    private final NextTurnController nextTurnController;
 
     private final Map<String, Combat.Action> actions;
 
@@ -188,13 +182,10 @@ public class BattleView extends JPanel {
             Map<String, Combat.Action> actions,
             ItemMenuView itemMenu,
             ItemsViewModel itemsViewModel,
-            StatusEffectsController effectsController,
-            StatusEffectsViewModel effectsViewModel,
-            EnemyDropsController dropsController,
-            EnemyDropsViewModel dropsViewModel,
+            EndTurnController endTurnController,
+            EndTurnViewModel endTurnViewModel,
             RunController runController,
             RunViewModel runViewModel,
-            NextTurnController nextTurnController,
             EnemyTurnController enemyTurnController,
             EnemyTurnViewModel enemyTurnViewModel,
             Runnable onBattleEnded) {
@@ -209,14 +200,11 @@ public class BattleView extends JPanel {
         this.itemMenu = itemMenu;
         this.itemsViewModel = itemsViewModel;
         this.onBattleEnded = onBattleEnded;
-        this.effectsController = effectsController;
-        this.effectsViewModel = effectsViewModel;
-        this.dropsController = dropsController;
-        this.dropsViewModel = dropsViewModel;
+        this.endTurnController = endTurnController;
+        this.endTurnViewModel = endTurnViewModel;
         this.runController = runController;
         this.enemyTurnController = enemyTurnController;
         this.enemyTurnViewModel = enemyTurnViewModel;
-        this.nextTurnController = nextTurnController;
 
         this.buttons = new ArrayList<>(actions.keySet());
         this.buttons.add(ITEMS);
@@ -863,33 +851,22 @@ public class BattleView extends JPanel {
     private void finishTurn() {
 
         changedSinceSave = true;
-        // Defeated enemies may drop items before the next turn starts.
-        dropsController.collectDrops();
-        String drops = dropsViewModel.getMessage();
-
-        nextTurnController.execute();
-
-        // Status effects such as poison act as the next turn starts.
-        effectsController.startTurn();
-        String effects = effectsViewModel.getMessage();
+        // Drops, the next turn and status effects happen in the EndTurn use case.
+        endTurnController.execute();
+        String between = endTurnViewModel.getMessage();
         // Start the death animation for anything an effect defeated.
         for (Fighter enemy : battle.enemies()) {
             if (!enemy.alive()) {
                 deaths.putIfAbsent(enemy, System.currentTimeMillis());
             }
         }
-        // Enemies defeated by an effect drop items straight away too.
-        dropsController.collectDrops();
-        String poisonDrops = dropsViewModel.getMessage();
 
         cancelTargeting();
         itemMenu.close();
 
         viewModel.setMessage(
                 viewModel.getMessage()
-                        + (drops.isEmpty() ? "" : "\n" + drops)
-                        + (effects.isEmpty() ? "" : "\n" + effects)
-                        + (poisonDrops.isEmpty() ? "" : "\n" + poisonDrops)
+                        + (between.isEmpty() ? "" : "\n" + between)
                         + "\n"
                         + battle.prompt()
         );

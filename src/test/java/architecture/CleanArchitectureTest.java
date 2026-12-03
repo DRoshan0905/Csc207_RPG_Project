@@ -9,6 +9,8 @@ import interface_adapter.battle_results.BattleResultsController;
 import interface_adapter.battle_results.BattleResultsPresenter;
 import interface_adapter.enemy_drops.EnemyDropsController;
 import interface_adapter.enemy_drops.EnemyDropsPresenter;
+import interface_adapter.end_turn.EndTurnController;
+import interface_adapter.end_turn.EndTurnPresenter;
 import interface_adapter.enemy_turn.EnemyTurnController;
 import interface_adapter.enemy_turn.EnemyTurnPresenter;
 import interface_adapter.items.UseItemController;
@@ -34,6 +36,9 @@ import use_case.enemy_drops.EnemyDropsDataAccessInterface;
 import use_case.enemy_drops.EnemyDropsInputBoundary;
 import use_case.enemy_drops.EnemyDropsInteractor;
 import use_case.enemy_drops.EnemyDropsOutputBoundary;
+import use_case.end_turn.EndTurnInputBoundary;
+import use_case.end_turn.EndTurnInteractor;
+import use_case.end_turn.EndTurnOutputBoundary;
 import use_case.enemy_turn.EnemyTurnInputBoundary;
 import use_case.enemy_turn.EnemyTurnInteractor;
 import use_case.enemy_turn.EnemyTurnOutputBoundary;
@@ -101,10 +106,12 @@ class CleanArchitectureTest {
                     NextTurnPresenter.class, NextTurnOutputBoundary.class, NextTurnController.class},
             {EnemyTurnInteractor.class, EnemyTurnInputBoundary.class,
                     EnemyTurnPresenter.class, EnemyTurnOutputBoundary.class, EnemyTurnController.class},
+            {EndTurnInteractor.class, EndTurnInputBoundary.class,
+                    EndTurnPresenter.class, EndTurnOutputBoundary.class, EndTurnController.class},
     };
 
     private static final String[] FEATURE_ADAPTERS = {
-            "items", "run", "battle_results", "enemy_drops", "status_effects", "next_turn", "enemy_turn"};
+            "items", "run", "battle_results", "enemy_drops", "status_effects", "next_turn", "enemy_turn", "end_turn"};
 
     // ---------------------------------------------------------------- layers
 
@@ -186,6 +193,16 @@ class CleanArchitectureTest {
                 "enemy turns should be decided by the EnemyTurn use case");
         assertTrue(!view.contains("ThreadLocalRandom"),
                 "the view should not roll random game decisions");
+    }
+
+    @Test
+    void theEndOfTurnOrderIsDecidedByAUseCase() throws IOException {
+        String view = new String(Files.readAllBytes(SRC.resolve("view").resolve("BattleView.java")));
+        assertTrue(view.contains("endTurnController.execute()"),
+                "the view should end turns through the EndTurn use case");
+        for (String step : new String[]{"collectDrops(", "startTurn(", "nextTurnController"}) {
+            assertTrue(!view.contains(step), "BattleView should not run end-of-turn step " + step + " itself");
+        }
     }
 
     // ---------------------------------------------------------------- wiring
