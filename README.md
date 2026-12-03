@@ -1,103 +1,193 @@
-CSC207 RPG Project
-Team Information
-Team Members
-- Ryder Lin
-- Roshan Dahal
-- Nina Li
-- Sadiqn
-Project Description
-Domain
-A Java Swing turn-based role-playing game (RPG) battle application. A party selected from five heroes (Warrior, Paladin, Mage, Bowman, and Wizard) faces three randomly drawn enemies in ordinary waves. Each slot can be a Slime, Bat, or Mushroom, so a species can appear more than once. Fighters have HP, attack, defense, and speed statistics. Players select combat actions and enemy targets while the game manages turn order, damage, defending, and battle outcomes.
+# CSC207 RPG Project
 
-The application includes animated sprites and effects, fighter portraits and HP displays, a turn-order tracker, and an inventory system with healing, revival, hero-buffing, enemy-weakening, and status-effect items. Assets are retrieved from Sparklin Labs' Superpowers asset packs and cached locally.
-User Stories
+A Java Swing turn-based RPG battle game. You build a party of up to five heroes (Warrior, Paladin, Mage, Bowman, Wizard) and fight wave after wave of randomly drawn monsters (Slime, Bat, Mushroom), with a boss every second wave. Fighters have HP, attack, defense and speed. You choose actions and targets; the game handles turn order, damage, items, status effects and battle outcomes. Runs can be saved and continued later.
 
-Team Member	MVP Use Case
-Roshan Dahal	Combat actions, targeting, damage, defending, skills, and battle presentation
-Ryder Lin	To be confirmed
-Nina Li	To be confirmed
-sadiqn	View available fighters and confirm the battle party
+## Team
 
+| Member | GitHub | Owns |
+|---|---|---|
+| Ryder Lin | Ryder-Lin1 | Items, running away, battle results, enemy drops, status effects, turn flow |
+| Roshan Dahal | DRoshan0905 | Combat: attack, defend, skills, targeting, speed-based turn order |
+| Nina Li | numanuma01 | Waves, bosses, finishing-blow rewards, save and continue, battle log |
+| Sadiq | nezhadiseyedsadiq | Party management, random encounters, battle music |
 
-Entities
-Fighter
-Represents a hero or monster with a name, team affiliation, maximum/current HP, attack, defense, speed, and guarding state. Provides behavior for taking damage, healing, defending, and checking whether the fighter is alive.
-Battle
-Maintains hero and enemy teams, speed-based turn order, the active fighter, attacks, defending, turn advancement, and win/loss state.
-Inventory
-Stores items and quantities available to the party.
-Item
-Common item abstraction used by consumable item implementations.
-HealingItem
-Restores an eligible target's HP.
-ReviveItem
-Revives an eligible defeated target.
-BuffItem
-Raises a hero's ATK or DEF for the rest of the battle (Power Tonic ATK +25%, Iron Skin DEF +30%). Uses stack, up to +50% of the base value; buffed stats show in green with ↑ on the hero's card.
-WeakenItem
-Lowers an enemy's ATK or DEF for the rest of the battle. Uses stack, but a stat never drops below half of its base value.
-StatusEffect / PoisonEffect / StatusEffectItem
-Effects that last several turns. Poison Vial poisons an enemy for 3 turns, dealing 8% of its max HP at the start of each of its turns; active effects and turns left show under the enemy (e.g. "Poison 2"). New effects implement StatusEffect without changing Battle.
-ItemTarget
-Interface for entities that can be targeted by an item.
-Stat / TargetSide
-The stats items can change (ATK, DEF) and which side an item is used on (heroes or enemies).
-API Usage
-API / Asset Source: Sparklin Labs — Superpowers Asset Packs (GitHub-hosted files)
+## User stories
 
-Repository: https://github.com/sparklinlabs/superpowers-asset-packs
+- **Roshan:** As a player, I want to attack, defend or use a hero's skill on the enemy I choose, with faster fighters acting first.
+- **Ryder:** As a player, I want to use items, run from a fight, and see a summary when a battle ends.
+- **Nina:** As a player, I want to fight harder waves and bosses, and save my run to continue later.
+- **Sadiq:** As a player, I want to build my own party and face a different group of enemies every wave.
 
-How it is used in the program: GameDataAccessObject downloads publicly hosted character sprites, enemy sprites, animations, backgrounds, and item artwork. The assets are cached in superpowers-cache/ for reuse. Downloads use standard HTTP requests; no authentication or API key is required. The GitHub raw-content service is an asset host, not a gameplay API.
+## Use cases
 
-Credits: Original artwork is attributed to Pixel-boy / Sparklin Labs. See the asset repository for its CC0 licensing information.
-Design Diagrams
-UML Class Diagram
-To be added after reviewing the final code structure. Key classes include Battle, Fighter, Combat, Inventory, the item entities, GameDataAccessObject, BattleView, and the item use-case/controller/presenter classes.
-Sequence Diagrams
-To be added. Recommended sequences: Attack a Target, Defend, and Use Item.
-Architecture
-The project organizes code into the following packages:
+Each use case lives in its own `use_case` package with an interactor, input and output boundaries, and matching controller, presenter and view model in `interface_adapter`.
+
+### Roshan: combat
+
+| Use case | What the player gets | Code |
+|---|---|---|
+| Attack, Skill, Defend | Hit an enemy, use a hero's special skill, or guard to take 80% less damage | `use_case/Combat` (`Combat.Attack`, `Skill`, `Defend`) |
+| Select a target | Pick a target with Left/Right, the mouse or Enter; only valid targets can be chosen | `use_case/targeting` (`TargetSelection`, `TargetRules`) |
+| Speed-based turn order | Faster fighters act first; the tracker shows who is next | `entity/TurnScheduler`, `SpeedTurnOrderPolicy` |
+
+### Ryder: items and battle flow
+
+| Use case | What the player gets | Code |
+|---|---|---|
+| View items | The item menu, with items nobody can use right now dimmed | `use_case/view_items` |
+| Use an item | Heal, revive, buff a hero, weaken or poison an enemy, with an effect on the target | `use_case/use_item` |
+| Collect enemy drops | Defeated enemies may drop an item straight into the inventory | `use_case/enemy_drops` |
+| Apply status effects | Poison deals damage at the start of the poisoned fighter's turn | `use_case/status_effects` |
+| End a turn | Drops, the next turn and status effects happen in the right order | `use_case/end_turn`, `use_case/next_turn` |
+| Enemy turn | Each enemy attacks a random living hero | `use_case/enemy_turn` |
+| Run from battle | Escape based on party speed (20–90%); no running from bosses | `use_case/run` |
+| Show battle results | Victory, defeat or escape, with turns taken, items used and fighters left | `use_case/battle_results` |
+
+### Nina: progression and saving
+
+| Use case | What the player gets | Code |
+|---|---|---|
+| Advance to the next wave | Stronger enemies each wave and a boss every second wave; the party and items carry over | `use_case/WaveProgression` |
+| Finishing-blow rewards | A hero who defeats an enemy gets a small random stat boost | `entity/Battle`, `entity/Fighter` |
+| Save the game | Save or Save & Exit writes the whole run to `~/.rpg-project/save.json` | `use_case/save_load` (`SaveGameInteractor`) |
+| Continue a saved game | Restore the saved battle, party, enemies, background and turn | `use_case/save_load` (`LoadGameInteractor`) |
+| View the battle log | Combat history across waves, live or from the save | `use_case/battle_log` |
+
+### Sadiq: party and encounters
+
+| Use case | What the player gets | Code |
+|---|---|---|
+| Build a party | Choose one to five heroes, including repeats, in battle order | `use_case/party_management` |
+| Generate an encounter | Three random enemies (one species for bosses) and one of 24 backgrounds | `use_case/encounter` |
+| Play battle music | A theme for each background and a boss theme | `use_case/music` |
+
+## Pull requests
+
+44 pull requests have been merged. Every feature goes through a pull request using our PR template (description, design principles, tests, screenshot) and is reviewed by a teammate before merging.
+
+### Roshan (9)
+
+| Area | PRs |
+|---|---|
+| Project setup and README | #1, #39 |
+| Clean Architecture refactor | #11 |
+| Hero skills and action buttons (OCP, SRP) | #13, #48 |
+| Attack and defend | #43, #46 |
+| Speed-based turn system and turn tracker | #56 |
+| Reusable target selection | #57 |
+
+### Ryder (17)
+
+| Area | PRs |
+|---|---|
+| Items: healing, revive, weaken, buff, poison | #2, #15, #18, #54, #55 |
+| Item menu: target selection, keyboard and scroll arrows, dimmed unusable items | #60, #74 |
+| Items and Run button icons, item effects | #65, #66 |
+| Run from battle | #51 |
+| Battle results screen | #52 |
+| Enemy item drops | #53 |
+| Clean Architecture: moving adapters, NextTurn, EnemyTurn, EndTurn, `Battle` encapsulation, architecture tests | #50, #59, #81 |
+| Repository cleanup and a test fix | #16, #58 |
+
+### Nina (11)
+
+| Area | PRs |
+|---|---|
+| Wave progression and boss waves | #40, #42, #47 |
+| Finishing-blow rewards | #41 |
+| Save, continue and battle log | #49, #61, #62 |
+| Save/load and combat tests | #67, #68 |
+| Clean Architecture: save/load boundaries, BattleView dependencies | #69, #70 |
+
+### Sadiq (7)
+
+| Area | PRs |
+|---|---|
+| Party management | #73 |
+| Random encounters and backgrounds | #75 |
+| Slot placement, formation bonuses, synergy display, raised active card | #76, #77, #78, #79 |
+| Battle music | #80 |
+
+> **Note:** #76–#79 were stacked pull requests. Each was merged into the branch below it, so their changes are on `feature/active-hero-portraits` but **not yet on `master`**. The features above describe `master`.
+
+## Architecture
+
+```
 src/main/java/
-├── app/                 # Application entry point and wiring
-├── entity/              # Battle, Fighter, Inventory, Item entities
-├── use_case/            # Combat, item, run, next-turn and other application logic
-├── interface_adapter/   # Combat, item, run, results, drop, status-effect and next-turn controllers, presenters, view models
-├── data_access/         # Asset loading, caching, item catalog, drop tables
-└── view/                # Swing interface and battle rendering
-The application is being refined toward Clean Architecture and SOLID principles. The combat controller, presenter and BattleViewModel live in interface_adapter/combat, so the use_case layer no longer depends on the view (checked by DependencyRuleTest). Views never change game state directly: ending a turn goes through the NextTurn use case, and RunInteractor counts the escaping turn itself. CleanArchitectureTest enforces this, along with the layer rules for interface_adapter and data_access and the boundary wiring of the item, run, results, drop, status-effect and next-turn features. BattleView still reads entities such as Fighter to draw HP bars and stats; that read-only dependency points inward and is allowed by the Dependency Rule.
-How to Run
-Requirements
-- JDK 11 or newer
-- Maven, or IntelliJ IDEA with Maven support
-- Internet access for assets that are not already cached
-Steps
-1. Clone this repository and open the project in IntelliJ IDEA.
-2. Allow Maven to import the pom.xml project.
-3. Run src/main/java/app/Main.java (the app.Main class).
-4. Choose **New Game** to view the five available heroes and their starting HP, attack, defense, and speed. Select a hero card and use **Add to Team** to fill the next slot. Build a team of one to five, including repeated hero types. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to close the gap. Press **Start Battle** to use your team in slot order. **Next Wave** carries this party forward, **Continue** restores the saved lineup, and **Play Again** opens a fresh picker.
+├── app/                 # Entry point and wiring of every use case
+├── entity/              # Battle, Fighter, Inventory, items, status effects, turn order, damage policies
+├── use_case/            # One package per use case: interactor, boundaries, input/output data
+├── interface_adapter/   # Controllers, presenters and view models
+├── data_access/         # Asset download and cache, item catalog, drop tables, JSON save file
+└── view/                # Swing windows, battle rendering, item menu, party picker
+```
 
-   Select an action in the battle window. For Attack or Skill, select a living enemy target. Use Defend to guard, Items to open the inventory, or Run to try to escape. In the item menu, use Up/Down (or the ▲/▼ buttons) to move through the list and Enter to pick an item; then choose its target with Left/Right or the mouse and press Enter, just like an attack. Escape goes back a step. Escape chance depends on your party's speed compared to the enemies' (20–90%); a failed attempt uses the hero's turn, and you can't run from a boss.
-5. When a battle ends, a results screen shows victory, defeat or escape, with turns taken, items used, heroes standing and enemies defeated. After a victory, click **Next Wave** to continue; your party and remaining items carry forward. **Play Again** starts a new run from wave 1, and **Quit** closes the game.
-6. Defeated enemies may drop an item (for example "Slime dropped a Potion!"), which goes straight into the party's inventory and carries over between waves. Each enemy type has its own drop table in `DropTableCatalog`, and bosses always drop a Super Potion or Revive.
-7. Use **Save** or **Save & Exit** to write a checkpoint to `~/.rpg-project/save.json`.
-   A save requested during an action waits for the turn to finish. **Battle Log** shows
-   your combat history across waves.
-8. On the title screen, **Continue** restores the saved battle and **View Saved Log**
-   opens its combat history. Version 2 and 3 Superpowers saves are readable. Starting
-   a new game keeps the previous save until you confirm replacing it.
+Source code dependencies only point inward:
 
-Run the Maven build from the project root:
+- `DependencyRuleTest` fails the build if an entity imports anything outside `entity`, or a use case imports `interface_adapter`, `view`, `data_access` or `app`.
+- `CleanArchitectureTest` checks the outer layers and how each feature is wired:
+  - `interface_adapter` and `data_access` never import the view.
+  - Views never change the battle directly, and they don't make enemy decisions or run the end-of-turn steps.
+  - Every interactor implements its input boundary, every presenter its output boundary, and controllers only know the input boundary.
+- `TurnArchitectureTest` and `TargetingArchitectureTest` guard the turn order and targeting designs.
+
+`BattleView` still reads entities such as `Fighter` to draw HP bars and stats. That dependency points inward, so it follows the Dependency Rule.
+
+### Design highlights
+
+- **Strategy pattern:** `DamagePolicy` (`BasicDamagePolicy`, `HeroSkillDamage`) decides damage, and `TurnOrderPolicy` (`SpeedTurnOrderPolicy`) decides turn order. `Battle` and `TurnScheduler` only call the interface.
+- **Open/Closed:** a new status effect is one class implementing `StatusEffect`, and a new hero skill is one `SkillRegistry` entry. `Battle` doesn't change.
+- **Dependency Inversion:** use cases own their storage interfaces (`GameSaveRepository`, `ItemDataAccessInterface`), and `data_access` implements them.
+- **Encapsulation:** `Battle` keeps its teams and state private. Other code reads read-only lists through `getPlayers()`, `getEnemies()` and `isEnded()`.
+
+## Entities
+
+| Entity | Responsibility |
+|---|---|
+| `Fighter` | A hero or monster: HP, attack, defense, speed, guarding, buffs, debuffs and status effects |
+| `Battle` | Both teams, turn order, attacks, defending, escape, battle log and win/loss state |
+| `HeroDefinition` | The five selectable heroes and their starting stats |
+| `TurnScheduler`, `TurnOrderPolicy` | Whose turn it is, in an order set by the policy |
+| `DamagePolicy` | How much damage an attack or skill deals |
+| `Inventory`, `Item`, `ItemKind` | Items and quantities; each item says what kind it is (healing, revive, buff, weaken, status effect) |
+| `HealingItem`, `ReviveItem` | Restore HP, or revive a defeated hero at half HP |
+| `BuffItem`, `WeakenItem` | Raise a hero's or lower an enemy's ATK or DEF for the battle; uses stack within limits |
+| `StatusEffect`, `PoisonEffect`, `StatusEffectItem` | Effects that last several turns, such as Poison Vial (8% of max HP for 3 turns) |
+| `DropTable`, `ItemDrop` | What each enemy type can drop |
+
+## API usage
+
+**Source:** Sparklin Labs, Superpowers Asset Packs (files hosted on GitHub): https://github.com/sparklinlabs/superpowers-asset-packs
+
+`GameDataAccessObject` downloads hero and enemy sprites, animations, battle backgrounds, effects and item icons over HTTP, with no API key. Everything is cached in `superpowers-cache/`, so later launches work offline. Original artwork by Pixel-boy / Sparklin Labs, licensed CC0.
+
+## How to run
+
+**Requirements:** JDK 11 or newer; Maven, or IntelliJ IDEA with Maven support; internet access for assets that aren't cached yet.
+
+1. Clone the repository and open it in IntelliJ IDEA. Let Maven import `pom.xml`.
+2. Run `app.Main` (`src/main/java/app/Main.java`).
+3. **New Game** opens the team builder. Select a hero and use **Add to Team** to fill the next slot; build a team of one to five, repeats allowed. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to free it. Press **Start Battle**.
+4. In battle, pick an action:
+   - **Attack** or **Skill**, then choose a living enemy.
+   - **Defend** to guard.
+   - **Items** to open the inventory. Move with Up/Down or the ▲/▼ buttons, press Enter to pick an item, choose its target with Left/Right or the mouse, and press Enter again. Escape goes back a step.
+   - **Run** to try to escape. The chance depends on your party's speed against the enemies' (20–90%), a failed attempt uses the hero's turn, and you can't run from a boss.
+5. Defeated enemies may drop an item, which goes straight into the inventory. Each enemy type has its own drop table, and bosses always drop a Super Potion or Revive.
+6. When a battle ends, the results screen shows victory, defeat or escape. After a victory, **Next Wave** continues with your party and items. **Play Again** starts a new run, and **Quit** closes the game.
+7. **Save** or **Save & Exit** writes a checkpoint to `~/.rpg-project/save.json`; a save requested during an action waits for the turn to finish. **Battle Log** shows the combat history across waves.
+8. On the title screen, **Continue** restores the saved battle and **View Saved Log** opens its history. Starting a new game keeps the old save until you confirm replacing it.
+
+## Testing
+
+```
 mvn clean test
-The tests in `src/test/java/` cover wave advancement, stat scaling, and inventory carryover.
-Notes
-- HeroDefinition supplies the five selectable heroes and their starting stats. The Encounter use case pairs the chosen party with three independent enemy draws on ordinary waves. Even waves draw one species for the boss.
-- Each new encounter draws one of the 24 battle backgrounds. Continue restores the saved enemies and background.
-- Skills currently use the same attack damage method as regular attacks, although they have distinct animation handling.
-- The project currently supports item inventory and item use; the older README's statement that Items is only a placeholder is outdated.
-- New changes should be tracked with issues, reviewed via pull requests, and accompanied by appropriate unit tests and manual UI verification.
+```
 
-### Battle music
+268 JUnit tests cover entities, every use case, presenters and controllers, save files, Swing interaction for the item menu and party picker, and the architecture rules above.
 
-Each of the 24 numbered battle backgrounds has its own instrumental loop. Boss fights override the scenery with a faster, low-register theme. Continue starts the saved environment or boss theme from the beginning. Music ends at the results screen or when the game window closes. Playback uses Java Sound and works offline.
+## Battle music
 
-The soundtrack consists of original synthesized scores created for this project. The bundled PCM WAV files are in `src/main/resources/music/`. The score definitions and reproducible renderer are in `tools/render_soundtrack.py` (Python 3 and NumPy are only needed to rebuild the recordings).
+Each of the 24 battle backgrounds has its own instrumental loop, and boss fights use a faster boss theme. Music stops at the results screen or when the window closes. Playback uses Java Sound and works offline.
+
+The soundtrack is original synthesized music made for this project. The WAV files are in `src/main/resources/music/`. They were generated by `tools/render_soundtrack.py`, a development tool; Python 3 and NumPy are only needed to rebuild them, not to play the game.
