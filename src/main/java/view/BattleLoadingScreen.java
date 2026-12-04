@@ -13,6 +13,7 @@ import java.awt.event.MouseAdapter;
 
 final class BattleLoadingScreen extends BackdropPanel {
     private final JLabel message = new JLabel("", SwingConstants.CENTER);
+    private final JProgressBar progress = new JProgressBar();
 
     BattleLoadingScreen() {
         super(new GridBagLayout(), 110);
@@ -23,8 +24,6 @@ final class BattleLoadingScreen extends BackdropPanel {
                 BorderFactory.createEmptyBorder(22, 32, 22, 32)));
         message.setForeground(GameWindowStyle.ACCENT);
         message.setFont(message.getFont().deriveFont(Font.BOLD, 22f));
-        JProgressBar progress = new JProgressBar();
-        progress.setIndeterminate(true);
         progress.setPreferredSize(new Dimension(240, 8));
         progress.setForeground(GameWindowStyle.ACCENT);
         progress.setBackground(GameWindowStyle.BACKGROUND);
@@ -37,6 +36,12 @@ final class BattleLoadingScreen extends BackdropPanel {
 
     void showMessage(String text) {
         message.setText(text);
+        progress.setIndeterminate(true);
         setVisible(true);
+    }
+
+    void hideScreen() {
+        progress.setIndeterminate(false);
+        setVisible(false);
     }
 }

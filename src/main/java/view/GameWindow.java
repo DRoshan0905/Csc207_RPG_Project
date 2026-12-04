@@ -120,7 +120,7 @@ public final class GameWindow extends JFrame {
             loadingScreen.showMessage(message);
             return;
         }
-        loadingScreen.setVisible(false);
+        loadingScreen.hideScreen();
         if (view == null) {
             setBusy(false, "Choose New Game or Continue.");
         } else {
