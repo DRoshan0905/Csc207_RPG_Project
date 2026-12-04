@@ -59,7 +59,7 @@ final class GameWindowStyle {
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
-        area.setBackground(BACKGROUND);
+        area.setOpaque(false);
         area.setForeground(TEXT);
         area.setCaretColor(ACCENT);
         area.setSelectionColor(BORDER);
@@ -72,7 +72,8 @@ final class GameWindowStyle {
         JScrollPane scroll = new JScrollPane(area, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createLineBorder(BORDER));
-        scroll.getViewport().setBackground(BACKGROUND);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
         JScrollBar bar = scroll.getVerticalScrollBar();
         bar.setBackground(BACKGROUND);
         bar.setUI(new BasicScrollBarUI() {
@@ -109,10 +110,11 @@ final class GameWindowStyle {
         dialog.setUndecorated(true);
         dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
-        JPanel panel = new JPanel(new BorderLayout(0, 12));
-        panel.setBackground(PANEL);
-        panel.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER),
-                BorderFactory.createEmptyBorder(16, 18, 16, 18)));
+        boolean translucent = dialog.getGraphicsConfiguration().isTranslucencyCapable();
+        if (translucent) {
+            dialog.setBackground(new Color(0, 0, 0, 0));
+        }
+        JPanel panel = dialogSurface(translucent, choices.length > 1);
         JPanel header = new JPanel(new GridLayout(0, 1, 0, 4));
         header.setOpaque(false);
         JLabel heading = new JLabel(title);
@@ -150,5 +152,24 @@ final class GameWindowStyle {
         dialog.setLocationRelativeTo(owner);
         dialog.setVisible(true);
         return result[0];
+    }
+
+    static JPanel dialogSurface(boolean translucent, boolean confirmation) {
+        Color base = confirmation ? BACKGROUND : PANEL;
+        int alpha = translucent ? (confirmation ? 242 : 215) : 255;
+        Color fill = new Color(base.getRed(), base.getGreen(), base.getBlue(), alpha);
+        JPanel panel = new JPanel(new BorderLayout(0, 12)) {
+            @Override
+            protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                graphics.setColor(fill);
+                graphics.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(confirmation ? ACCENT : BORDER),
+                BorderFactory.createEmptyBorder(16, 18, 16, 18)));
+        return panel;
     }
 }
