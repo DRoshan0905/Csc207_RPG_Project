@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-public final class PartyPicker extends JPanel {
+public final class PartyPicker extends BackdropPanel {
     private static final int CAPACITY = 5;
     private final List<Row> team = new ArrayList<>();
     private final List<JButton> slots = new ArrayList<>();
@@ -34,8 +34,7 @@ public final class PartyPicker extends JPanel {
     private boolean loading;
 
     public PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
-        super(new BorderLayout(12, 14));
-        setBackground(GameWindowStyle.BACKGROUND);
+        super(new BorderLayout(12, 14), 165);
         setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
         add(label("Build your party", 26), BorderLayout.NORTH);
 

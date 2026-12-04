@@ -54,8 +54,7 @@ public final class GameWindow extends JFrame {
     public void showTitleMenu(Runnable onNewGame, Runnable onContinue) {
         newGame.addActionListener(event -> onNewGame.run());
         continueGame.addActionListener(event -> onContinue.run());
-        JPanel menu = new JPanel(new GridBagLayout());
-        menu.setBackground(GameWindowStyle.BACKGROUND);
+        JPanel menu = new BackdropPanel(new GridBagLayout(), 70);
         menu.setPreferredSize(new Dimension(1080, 640));
         JPanel choices = new JPanel(new GridLayout(0, 1, 0, 12));
         choices.setBackground(GameWindowStyle.PANEL);
