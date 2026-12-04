@@ -132,6 +132,14 @@ public class Fighter implements ItemTarget {
         return finishingBlows;
     }
 
+    public boolean hasFinishingBlowBonus(Stat stat) {
+        return (stat == Stat.ATTACK ? attackBonus : defenseBonus) > 0;
+    }
+
+    public boolean hasFinishingBlowHpBonus() {
+        return hpBonus > 0;
+    }
+
     String recordFinishingBlow(Random random) {
         finishingBlows++;
         if (finishingBlows % 2 != 0) {
