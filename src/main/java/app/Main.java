@@ -135,6 +135,7 @@ public class Main {
 
             @Override
             protected void done() {
+                Throwable failure = null;
                 try {
                     GameAssets assets = get();
                     if (previous != null) {
@@ -146,11 +147,14 @@ public class Main {
                     showBattle(window, dataAccess, assets, continuing);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showLoadError(window, exception, continuing);
+                    failure = exception;
                 } catch (ExecutionException exception) {
-                    showLoadError(window, exception.getCause(), continuing);
+                    failure = exception.getCause();
                 } finally {
                     window.setLoading(false, continuing);
+                }
+                if (failure != null) {
+                    showLoadError(window, failure, continuing);
                 }
             }
         }.execute();
