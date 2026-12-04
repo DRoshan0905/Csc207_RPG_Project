@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutionException;
 
 public final class GameWindow extends JFrame {
     private final LoadGameController loader;
+    private final BattleLoadingScreen loadingScreen = new BattleLoadingScreen();
     private final JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
     private final JLabel status = new JLabel("Save to keep your progress.");
     private final JButton save = GameWindowStyle.button("Save", true);
@@ -31,6 +32,7 @@ public final class GameWindow extends JFrame {
     public GameWindow(LoadGameController loader) {
         super("RPG Battle");
         this.loader = loader;
+        setGlassPane(loadingScreen);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -54,8 +56,7 @@ public final class GameWindow extends JFrame {
     public void showTitleMenu(Runnable onNewGame, Runnable onContinue) {
         newGame.addActionListener(event -> onNewGame.run());
         continueGame.addActionListener(event -> onContinue.run());
-        JPanel menu = new JPanel(new GridBagLayout());
-        menu.setBackground(GameWindowStyle.BACKGROUND);
+        JPanel menu = new BackdropPanel(new GridBagLayout(), 70);
         menu.setPreferredSize(new Dimension(1080, 640));
         JPanel choices = new JPanel(new GridLayout(0, 1, 0, 12));
         choices.setBackground(GameWindowStyle.PANEL);
@@ -114,8 +115,13 @@ public final class GameWindow extends JFrame {
             ((PartyPicker) getContentPane()).setLoading(loading);
         }
         if (loading) {
-            setBusy(true, continuing ? "Loading saved battle..." : "Loading battle...");
-        } else if (view == null) {
+            String message = continuing ? "Loading saved battle..." : "Loading battle...";
+            setBusy(true, message);
+            loadingScreen.showMessage(message);
+            return;
+        }
+        loadingScreen.hideScreen();
+        if (view == null) {
             setBusy(false, "Choose New Game or Continue.");
         } else {
             setBusy(false, continuing ? "Saved battle restored." : "Save to keep your progress.");

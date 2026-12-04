@@ -1743,12 +1743,13 @@ public class BattleView extends JPanel {
                 fighter.hp
                         + " / "
                         + fighter.getMaxHp()
-                        + " HP",
+                        + " HP"
+                        + (fighter.hasFinishingBlowHpBonus() ? "↑" : ""),
 
                 rectangle.x + 9,
                 rectangle.y + 81,
                 12,
-                TEXT
+                fighter.hasFinishingBlowHpBonus() ? BUFFED : TEXT
         );
 
         // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
@@ -1837,7 +1838,7 @@ public class BattleView extends JPanel {
 
     // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
     private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
-        boolean buffed = fighter.isBuffed(stat);
+        boolean buffed = fighter.isBuffed(stat) || fighter.hasFinishingBlowBonus(stat);
         String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
 
         text(g, label, x, y, 10, buffed ? BUFFED : TEXT);

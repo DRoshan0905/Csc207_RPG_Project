@@ -1,0 +1,2 @@
+Menu and loading background from the Superpowers RPG Battle System asset pack (CC0).
+https://github.com/sparklinlabs/superpowers-asset-packs/blob/master/rpg-battle-system/backgrounds/6.png
