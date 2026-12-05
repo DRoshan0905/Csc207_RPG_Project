@@ -7,7 +7,6 @@ import entity.HeroDefinition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
-import java.util.stream.Collectors;
 
 public final class EncounterInteractor implements EncounterInputBoundary {
     private final IntUnaryOperator nextInt;
@@ -17,11 +16,18 @@ public final class EncounterInteractor implements EncounterInputBoundary {
     }
 
     @Override
-    public Encounter start(List<HeroDefinition> party) {
-        if (party.isEmpty() || party.size() > 5) {
+    public Encounter start(final List<String> heroIds) {
+        if (heroIds == null || heroIds.isEmpty() || heroIds.size() > 5) {
             throw new IllegalArgumentException("Choose one to five heroes.");
         }
-        return draw(party.stream().map(HeroDefinition::createFighter).collect(Collectors.toList()), 1);
+        List<Fighter> players = new ArrayList<>();
+        for (String id : heroIds) {
+            HeroDefinition hero = HeroDefinition.findById(id).orElseThrow(
+                    () -> new IllegalArgumentException(
+                            "Choose heroes from the roster."));
+            players.add(hero.createFighter());
+        }
+        return draw(players, 1);
     }
 
     /** Prepare base enemies for asset loading; progression runs only after loading succeeds. */

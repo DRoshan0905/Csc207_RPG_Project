@@ -18,7 +18,7 @@ class EncounterInteractorTest {
 
     @Test void chosenPartyAndRepeatedEnemiesAreIndependentAndOrdered() {
         Encounter encounter = draws(1, 1, 2, 23).start(List.of(
-                HeroDefinition.WARRIOR, HeroDefinition.WARRIOR, HeroDefinition.WIZARD));
+                "warrior", "warrior", "Wizard"));
         var battle = encounter.battle;
         assertEquals(24, encounter.backgroundId);
         assertNotSame(battle.getPlayers().get(0), battle.getPlayers().get(1));
@@ -31,8 +31,16 @@ class EncounterInteractorTest {
         assertEquals(110, battle.getEnemies().get(1).hp);
     }
 
+    @Test void invalidIdsNeverDrawAnEncounter() {
+        for (List<String> invalid : Arrays.asList(null, List.<String>of(),
+                Arrays.asList("warrior", null), List.of("wizard"),
+                Collections.nCopies(6, "mage"))) {
+            assertThrows(IllegalArgumentException.class, () -> draws().start(invalid));
+        }
+    }
+
     @Test void retryingPreparationDoesNotAdvanceHeroesAndBossUsesDrawnSpecies() {
-        var initial = draws(0, 0, 0, 0).start(List.of(HeroDefinition.WARRIOR));
+        var initial = draws(0, 0, 0, 0).start(List.of("warrior"));
         assertEquals(1, initial.backgroundId);
         var battle = initial.battle;
         assertThrows(IllegalArgumentException.class, () -> draws().prepareNextWave(battle));
