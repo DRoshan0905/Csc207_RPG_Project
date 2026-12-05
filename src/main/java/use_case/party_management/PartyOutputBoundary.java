@@ -1,10 +1,9 @@
 package use_case.party_management;
 
-import entity.HeroDefinition;
 import java.util.List;
 
 public interface PartyOutputBoundary {
-    void showRoster(List<HeroDefinition> heroes);
-    void accepted(List<HeroDefinition> party);
+    void showRoster(List<HeroRosterData> heroes);
+    void accepted(List<String> heroIds);
     void rejected(String message);
 }

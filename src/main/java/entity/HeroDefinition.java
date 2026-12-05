@@ -1,5 +1,7 @@
 package entity;
 
+import java.util.Optional;
+
 /** Starting roster in display order. Asset IDs are also used in saved games. */
 public enum HeroDefinition {
     WARRIOR("warrior", "Warrior", 160, 34, 24, 75),
@@ -19,6 +21,20 @@ public enum HeroDefinition {
         this.attack = attack;
         this.defense = defense;
         this.speed = speed;
+    }
+
+    /**
+     * Finds a roster entry by its case-sensitive selection ID.
+     * @param selectedId ID supplied by the caller
+     * @return the matching definition, or empty for an unknown or null ID
+     */
+    public static Optional<HeroDefinition> findById(final String selectedId) {
+        for (HeroDefinition hero : values()) {
+            if (hero.id.equals(selectedId)) {
+                return Optional.of(hero);
+            }
+        }
+        return Optional.empty();
     }
 
     public Fighter createFighter() {
