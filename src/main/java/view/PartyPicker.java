@@ -7,6 +7,9 @@ import interface_adapter.party.PartyViewModel.Row;
 import javax.swing.*;
 import javax.swing.border.Border;
 import java.awt.*;
+import java.awt.dnd.DragSource;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +34,9 @@ public final class PartyPicker extends BackdropPanel {
     private final JLabel[] stats = new JLabel[4];
     private Row selected;
     private int activeSlot = -1;
+    private int dropSlot = -1;
+    private Icon draggedSprite;
+    private Point dragPoint;
     private boolean loading;
 
     public PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
@@ -109,6 +115,7 @@ public final class PartyPicker extends BackdropPanel {
             card.setToolTipText(hero.name);
             card.getAccessibleContext().setAccessibleName(hero.name);
             card.setName("card-" + hero.id);
+            enableRosterDrag(card, hero);
             card.addActionListener(event -> {
                 activeSlot = -1;
                 select(hero);
@@ -124,6 +131,75 @@ public final class PartyPicker extends BackdropPanel {
         panel.add(grid, BorderLayout.CENTER);
         panel.add(add, BorderLayout.SOUTH);
         return panel;
+    }
+
+    private void enableRosterDrag(JButton card, Row hero) {
+        MouseAdapter drag = new MouseAdapter() {
+            private Point pressed;
+            private boolean dragging;
+
+            @Override
+            public void mousePressed(MouseEvent event) {
+                pressed = SwingUtilities.isLeftMouseButton(event) ? event.getPoint() : null;
+                dragging = false;
+            }
+
+            @Override
+            public void mouseDragged(MouseEvent event) {
+                if (pressed == null || loading || team.size() == CAPACITY) return;
+                if (!dragging && pressed.distance(event.getPoint()) < DragSource.getDragThreshold()) return;
+                dragging = true;
+                draggedSprite = card.getIcon();
+                dragPoint = SwingUtilities.convertPoint(card, event.getPoint(), PartyPicker.this);
+                repaint();
+                card.getModel().setArmed(false);
+                int target = slotAt(card, event.getPoint());
+                if (target != dropSlot) {
+                    dropSlot = target;
+                    refresh();
+                }
+            }
+
+            @Override
+            public void mouseReleased(MouseEvent event) {
+                int target = dragging ? slotAt(card, event.getPoint()) : -1;
+                pressed = null;
+                dragging = false;
+                dropSlot = -1;
+                draggedSprite = null;
+                if (target >= 0 && !loading && team.size() < CAPACITY) {
+                    team.add(target, hero);
+                    activeSlot = target;
+                    select(hero);
+                } else {
+                    refresh();
+                }
+            }
+        };
+        card.addMouseListener(drag);
+        card.addMouseMotionListener(drag);
+    }
+
+    @Override
+    protected void paintChildren(Graphics graphics) {
+        super.paintChildren(graphics);
+        if (draggedSprite != null) {
+            Graphics2D preview = (Graphics2D) graphics.create();
+            preview.setComposite(AlphaComposite.SrcOver.derive(0.9f));
+            draggedSprite.paintIcon(this, preview, dragPoint.x - draggedSprite.getIconWidth() / 2,
+                    dragPoint.y - draggedSprite.getIconHeight() / 2);
+            preview.dispose();
+        }
+    }
+
+    private int slotAt(JButton card, Point point) {
+        for (int i = 0; i < slots.size(); i++) {
+            JButton slot = slots.get(i);
+            if (slot.contains(SwingUtilities.convertPoint(card, point, slot))) {
+                return Math.min(i, team.size());
+            }
+        }
+        return -1;
     }
 
     private JPanel detailPanel() {
@@ -182,6 +258,10 @@ public final class PartyPicker extends BackdropPanel {
     }
 
     void setLoading(boolean value) {
+        if (value) {
+            draggedSprite = null;
+            dropSlot = -1;
+        }
         loading = value;
         refresh();
     }
@@ -197,6 +277,7 @@ public final class PartyPicker extends BackdropPanel {
             slot.setBorder(filled ? outline(i == activeSlot) : BorderFactory.createCompoundBorder(
                     BorderFactory.createDashedBorder(GameWindowStyle.BORDER),
                     BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+            if (i == dropSlot && !loading) slot.setBorder(outline(true));
         }
         cards.forEach((hero, card) -> {
             card.setEnabled(!loading);
