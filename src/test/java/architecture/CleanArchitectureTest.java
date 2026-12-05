@@ -19,6 +19,8 @@ import interface_adapter.items.ViewItemsController;
 import interface_adapter.items.ViewItemsPresenter;
 import interface_adapter.next_turn.NextTurnController;
 import interface_adapter.next_turn.NextTurnPresenter;
+import interface_adapter.party.PartyController;
+import interface_adapter.party.PartyPresenter;
 import interface_adapter.run.RunController;
 import interface_adapter.run.RunPresenter;
 import interface_adapter.status_effects.StatusEffectsController;
@@ -45,6 +47,10 @@ import use_case.enemy_turn.EnemyTurnOutputBoundary;
 import use_case.next_turn.NextTurnInputBoundary;
 import use_case.next_turn.NextTurnInteractor;
 import use_case.next_turn.NextTurnOutputBoundary;
+import use_case.party_management.HeroRosterData;
+import use_case.party_management.PartyInputBoundary;
+import use_case.party_management.PartyInteractor;
+import use_case.party_management.PartyOutputBoundary;
 import use_case.run.RunInputBoundary;
 import use_case.run.RunInteractor;
 import use_case.run.RunOutputBoundary;
@@ -90,6 +96,8 @@ class CleanArchitectureTest {
 
     /** Interactor, input boundary, presenter, output boundary, controller. */
     private static final Class<?>[][] FEATURES = {
+            {PartyInteractor.class, PartyInputBoundary.class,
+                    PartyPresenter.class, PartyOutputBoundary.class, PartyController.class},
             {UseItemInteractor.class, UseItemInputBoundary.class,
                     UseItemPresenter.class, UseItemOutputBoundary.class, UseItemController.class},
             {ViewItemsInteractor.class, ViewItemsInputBoundary.class,
@@ -111,7 +119,7 @@ class CleanArchitectureTest {
     };
 
     private static final String[] FEATURE_ADAPTERS = {
-            "items", "run", "battle_results", "enemy_drops", "status_effects", "next_turn", "enemy_turn", "end_turn"};
+            "party", "items", "run", "battle_results", "enemy_drops", "status_effects", "next_turn", "enemy_turn", "end_turn"};
 
     // ---------------------------------------------------------------- layers
 
@@ -137,9 +145,21 @@ class CleanArchitectureTest {
     }
 
     @Test
+    void partyOutputAndRosterDataDoNotExposeEntities() {
+        for (var method : PartyOutputBoundary.class.getDeclaredMethods()) {
+            assertTrue(!method.toGenericString().contains("entity."), method::toGenericString);
+        }
+        assertTrue(Modifier.isFinal(HeroRosterData.class.getModifiers()));
+        for (Field field : HeroRosterData.class.getDeclaredFields()) {
+            assertTrue(Modifier.isFinal(field.getModifiers()), field::toString);
+            assertTrue(field.getType().isPrimitive() || field.getType() == String.class, field::toString);
+        }
+    }
+
+    @Test
     void featureViewsOnlyTalkToAdapters() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String view : new String[]{"ItemMenuView.java", "BattleResultsView.java", "GameWindow.java"}) {
+        for (String view : new String[]{"ItemMenuView.java", "BattleResultsView.java", "GameWindow.java", "PartyPicker.java"}) {
             bad.addAll(importViolations(SRC.resolve("view").resolve(view), "entity", "use_case", "data_access"));
         }
         assertTrue(bad.isEmpty(), "views should only use controllers and view models: " + bad);

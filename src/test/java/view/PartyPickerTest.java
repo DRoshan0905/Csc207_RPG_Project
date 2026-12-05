@@ -1,10 +1,12 @@
 package view;
 
-import entity.HeroDefinition;
 import interface_adapter.party.PartyController;
 import interface_adapter.party.PartyPresenter;
 import interface_adapter.party.PartyViewModel;
 import org.junit.jupiter.api.Test;
+import use_case.encounter.EncounterInteractor;
+import use_case.encounter.Encounter;
+import java.util.concurrent.atomic.AtomicReference;
 import use_case.party_management.PartyInteractor;
 
 import javax.swing.*;
@@ -17,10 +19,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class PartyPickerTest {
     @Test void selectsOnTheEventThreadAndRetainsChoicesAfterLoading() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            List<HeroDefinition> started = new ArrayList<>();
+            AtomicReference<Encounter> started = new AtomicReference<>();
+            EncounterInteractor encounters = new EncounterInteractor(bound -> 0);
             PartyViewModel model = new PartyViewModel();
             PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
-                    new PartyPresenter(model, started::addAll))), model, () -> {});
+                    new PartyPresenter(model, ids -> started.set(encounters.start(ids))))), model, () -> {});
             List<AbstractButton> buttons = new ArrayList<>();
             collectButtons(picker, buttons);
             AbstractButton start = button(buttons, "Start Battle");
@@ -37,7 +40,10 @@ class PartyPickerTest {
             assertFalse(add.isEnabled());
             assertTrue(start.isEnabled());
             start.doClick();
-            assertEquals(java.util.Collections.nCopies(5, HeroDefinition.WARRIOR), started);
+            var heroes = started.get().battle.getPlayers();
+            assertEquals(5, heroes.size());
+            assertTrue(heroes.stream().allMatch(hero -> "warrior".equals(hero.assetId)));
+            assertEquals(5, heroes.stream().distinct().count());
 
             button(buttons, "slot-1").doClick();
             assertTrue(remove.isVisible());
@@ -54,10 +60,11 @@ class PartyPickerTest {
             assertFalse(start.isEnabled());
             assertFalse(add.isEnabled());
             picker.setLoading(false);
-            started.clear();
+            started.set(null);
             start.doClick();
-            assertEquals(List.of(HeroDefinition.WARRIOR, HeroDefinition.WARRIOR,
-                    HeroDefinition.WARRIOR, HeroDefinition.WIZARD), started);
+            assertEquals(List.of("warrior", "warrior", "warrior", "Wizard"),
+                    started.get().battle.getPlayers().stream().map(hero -> hero.assetId)
+                            .collect(java.util.stream.Collectors.toList()));
             for (int i = 0; i < 4; i++) {
                 button(buttons, "slot-0").doClick();
                 remove.doClick();
