@@ -62,7 +62,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             Path.of("superpowers-cache");
 
     private static final Map<HeroDefinition, Integer> SKILL_EFFECTS = Map.of(
-            HeroDefinition.WARRIOR, 2, HeroDefinition.PALADIN, 8, HeroDefinition.MAGE, 11,
+            HeroDefinition.WARRIOR, 2, HeroDefinition.WARRIOR_TWO, 2, HeroDefinition.PALADIN, 8, HeroDefinition.MAGE, 11,
             HeroDefinition.BOWMAN, 3, HeroDefinition.WIZARD, 1);
 
     private final Path cache;
@@ -183,7 +183,7 @@ public class GameDataAccessObject implements GameDataAccessInterface {
     private BattleArt.Art loadHeroArt(String id) throws Exception {
         for (HeroDefinition hero : HeroDefinition.values()) {
             if (hero.id.equals(id)) {
-                BattleArt.Art art = loadArt("char/" + id + "/", hero != HeroDefinition.WARRIOR);
+                BattleArt.Art art = loadArt("char/" + id + "/", hero != HeroDefinition.WARRIOR && hero != HeroDefinition.WARRIOR_TWO);
                 art.skillEffect = gif("fx/" + SKILL_EFFECTS.get(hero) + ".gif");
                 return art;
             }

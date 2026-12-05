@@ -14,6 +14,12 @@ public class Fighter implements ItemTarget {
     public final String name;
     public final boolean player;
 
+    private boolean warriorPair;
+
+    void setWarriorPair(boolean active) {
+        warriorPair = active;
+    }
+
     public final int maxHp;
     public final int attack;
     public final int defense;
@@ -189,7 +195,8 @@ public class Fighter implements ItemTarget {
 
     @Override
     public int getStat(Stat stat) {
-        return getBaseStat(stat)
+        int base = getBaseStat(stat);
+        return base + (warriorPair && stat == Stat.ATTACK ? base / 10 : 0)
                 + boosts.getOrDefault(stat, 0)
                 - reductions.getOrDefault(stat, 0);
     }

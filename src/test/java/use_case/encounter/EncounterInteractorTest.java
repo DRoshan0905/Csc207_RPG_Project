@@ -18,9 +18,11 @@ class EncounterInteractorTest {
 
     @Test void chosenPartyAndRepeatedEnemiesAreIndependentAndOrdered() {
         Encounter encounter = draws(1, 1, 2, 23).start(List.of(
-                "warrior", "warrior", "Wizard"));
+                "warrior", "warrior2", "Wizard"));
         var battle = encounter.battle;
         assertEquals(24, encounter.backgroundId);
+        assertEquals(37, battle.getPlayers().get(0).getAttack());
+        assertEquals(41, battle.getPlayers().get(2).getAttack());
         assertNotSame(battle.getPlayers().get(0), battle.getPlayers().get(1));
         assertEquals("Wizard", battle.getPlayers().get(2).name);
         assertEquals("Bat", battle.getEnemies().get(0).name);
@@ -31,9 +33,29 @@ class EncounterInteractorTest {
         assertEquals(110, battle.getEnemies().get(1).hp);
     }
 
+    @Test void bothPairsBenefitBowmanAndOnlyTheMagePairBoostsSkillDamage() {
+        List<String> both = List.of("bowman", "warrior", "warrior2", "mage", "Wizard");
+        var battle = draws(0, 0, 0, 0).start(both).battle;
+        var target = battle.getEnemies().get(0);
+        assertEquals("bowman", battle.current().assetId);
+        assertEquals(36, battle.current().getAttack());
+        int initial = target.hp;
+        battle.attackWithPolicy(target, (SkillDamagePolicy) (attacker, defender) -> 20);
+        assertEquals(initial - 22, target.hp);
+        battle.attackWithPolicy(target, (attacker, defender) -> 20);
+        assertEquals(initial - 42, target.hp);
+
+        var noPairs = draws(0, 0, 0, 0).start(List.of("bowman", "paladin", "mage", "warrior")).battle;
+        target = noPairs.getEnemies().get(0);
+        initial = target.hp;
+        assertEquals(33, noPairs.current().getAttack());
+        noPairs.attackWithPolicy(target, (SkillDamagePolicy) (attacker, defender) -> 20);
+        assertEquals(initial - 20, target.hp);
+    }
+
     @Test void invalidIdsNeverDrawAnEncounter() {
         for (List<String> invalid : Arrays.asList(null, List.<String>of(),
-                Arrays.asList("warrior", null), List.of("wizard"),
+                Arrays.asList("warrior", null), List.of("wizard"), List.of("warrior", "warrior"),
                 Collections.nCopies(6, "mage"))) {
             assertThrows(IllegalArgumentException.class, () -> draws().start(invalid));
         }

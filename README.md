@@ -1,6 +1,6 @@
 # CSC207 RPG Project
 
-A Java Swing turn-based RPG battle game. You build a party of up to five heroes (Warrior, Paladin, Mage, Bowman, Wizard) and fight wave after wave of randomly drawn monsters (Slime, Bat, Mushroom), with a boss every second wave. Fighters have HP, attack, defense and speed. You choose actions and targets; the game handles turn order, damage, items, status effects and battle outcomes. Runs can be saved and continued later.
+A Java Swing turn-based RPG battle game. You build a party of up to five heroes from six characters (Warrior, Warrior 2, Paladin, Mage, Bowman, Wizard) and fight wave after wave of randomly drawn monsters (Slime, Bat, Mushroom), with a boss every second wave. Fighters have HP, attack, defense and speed. You choose actions and targets; the game handles turn order, damage, items, status effects and battle outcomes. Runs can be saved and continued later.
 
 ## Team
 
@@ -57,7 +57,7 @@ Each use case lives in its own `use_case` package with an interactor, input and 
 
 | Use case | What the player gets | Code |
 |---|---|---|
-| Build a party | Choose one to five heroes, including repeats, in battle order | `use_case/party_management` |
+| Build a party | Choose one to five heroes, each character once, in battle order | `use_case/party_management` |
 | Generate an encounter | Three random enemies (one species for bosses) and one of 24 backgrounds | `use_case/encounter` |
 | Play battle music | A theme for each background and a boss theme | `use_case/music` |
 
@@ -146,7 +146,7 @@ Source code dependencies only point inward:
 |---|---|
 | `Fighter` | A hero or monster: HP, attack, defense, speed, guarding, buffs, debuffs and status effects |
 | `Battle` | Both teams, turn order, attacks, defending, escape, battle log and win/loss state |
-| `HeroDefinition` | The five selectable heroes and their starting stats |
+| `HeroDefinition` | The six selectable heroes and their starting stats |
 | `TurnScheduler`, `TurnOrderPolicy` | Whose turn it is, in an order set by the policy |
 | `DamagePolicy` | How much damage an attack or skill deals |
 | `Inventory`, `Item`, `ItemKind` | Items and quantities; each item says what kind it is (healing, revive, buff, weaken, status effect) |
@@ -169,7 +169,7 @@ Source code dependencies only point inward:
 
 1. Clone the repository and open it in IntelliJ IDEA. Let Maven import `pom.xml`.
 2. Run `app.Main` (`src/main/java/app/Main.java`).
-3. **New Game** opens the team builder. Select a hero and use **Add to Team** to fill the next slot; build a team of one to five, repeats allowed. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to free it. Press **Start Battle**.
+3. **New Game** opens the team builder. Select a hero and use **Add to Team** to fill the next slot; build a team of one to five distinct heroes. Warrior and Warrior 2 grant the whole team +10% attack together. Mage and Wizard grant the whole team +10% skill damage together. Both bonuses can be active. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to free it. Press **Start Battle**.
 4. In battle, pick an action:
    - **Attack** or **Skill**, then choose a living enemy.
    - **Defend** to guard.

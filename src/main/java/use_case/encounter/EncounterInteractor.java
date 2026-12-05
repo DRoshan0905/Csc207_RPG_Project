@@ -20,6 +20,9 @@ public final class EncounterInteractor implements EncounterInputBoundary {
         if (heroIds == null || heroIds.isEmpty() || heroIds.size() > 5) {
             throw new IllegalArgumentException("Choose one to five heroes.");
         }
+        if (new java.util.HashSet<>(heroIds).size() != heroIds.size()) {
+            throw new IllegalArgumentException("Choose each hero only once.");
+        }
         List<Fighter> players = new ArrayList<>();
         for (String id : heroIds) {
             HeroDefinition hero = HeroDefinition.findById(id).orElseThrow(

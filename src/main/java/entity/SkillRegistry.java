@@ -10,6 +10,7 @@ public final class SkillRegistry {
 
     public SkillRegistry() {
         register("Warrior", new HeroSkillDamage(50, 0));
+        register("Warrior 2", policies.get("Warrior"));
         register("Paladin", new HeroSkillDamage(25, 50));
         register("Mage", new HeroSkillDamage(65, 20));
         register("Bowman", new HeroSkillDamage(40, 35));

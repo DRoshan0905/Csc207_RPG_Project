@@ -8,7 +8,8 @@ public enum HeroDefinition {
     PALADIN("paladin", "Paladin", 180, 29, 32, 55),
     MAGE("mage", "Mage", 125, 40, 18, 70),
     BOWMAN("bowman", "Bowman", 135, 33, 20, 90),
-    WIZARD("Wizard", "Wizard", 130, 38, 19, 65);
+    WIZARD("Wizard", "Wizard", 130, 38, 19, 65),
+    WARRIOR_TWO("warrior2", "Warrior 2", 160, 34, 24, 75);
 
     public final String id;
     public final String displayName;
@@ -35,6 +36,18 @@ public enum HeroDefinition {
             }
         }
         return Optional.empty();
+    }
+
+    public enum PairType { WARRIOR, MAGE, NONE }
+
+    public PairType pairType() {
+        switch (this) {
+            case WARRIOR:
+            case WARRIOR_TWO: return PairType.WARRIOR;
+            case MAGE:
+            case WIZARD: return PairType.MAGE;
+            default: return PairType.NONE;
+        }
     }
 
     public Fighter createFighter() {

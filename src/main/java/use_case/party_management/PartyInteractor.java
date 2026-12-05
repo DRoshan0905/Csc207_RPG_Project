@@ -29,6 +29,10 @@ public final class PartyInteractor implements PartyInputBoundary {
             output.rejected("Choose one to five heroes.");
             return;
         }
+        if (new java.util.HashSet<>(ids).size() != ids.size()) {
+            output.rejected("Choose each hero only once.");
+            return;
+        }
         for (String id : ids) {
             if (HeroDefinition.findById(id).isEmpty()) {
                 output.rejected("Choose heroes from the roster.");

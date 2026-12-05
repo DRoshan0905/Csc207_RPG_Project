@@ -35,10 +35,11 @@ class PartyPickerTest {
             drag(warrior, end);
             drag(wizard, front);
             drag(wizard, button(buttons, "Back"));
-            for (int i = 0; i < 4; i++) drag(warrior, end);
+            drag(warrior, end);
+            for (String id : List.of("warrior2", "paladin", "bowman")) drag(button(buttons, "card-" + id), end);
             drag(wizard, front);
             button(buttons, "Start Battle").doClick();
-            assertEquals(List.of("Wizard", "warrior", "warrior", "warrior", "warrior"), started);
+            assertEquals(List.of("Wizard", "warrior", "warrior2", "paladin", "bowman"), started);
         });
     }
 
@@ -80,13 +81,18 @@ class PartyPickerTest {
             assertEquals("Warrior", warrior.getToolTipText());
             warrior.doClick();
             assertTrue(add.isVisible());
-            for (int i = 0; i < 5; i++) add.doClick();
+            add.doClick();
+            assertFalse(add.isEnabled());
+            for (String id : List.of("warrior2", "mage", "paladin", "bowman")) {
+                button(buttons, "card-" + id).doClick();
+                add.doClick();
+            }
             assertFalse(add.isEnabled());
             assertTrue(start.isEnabled());
             start.doClick();
             var heroes = started.get().battle.getPlayers();
             assertEquals(5, heroes.size());
-            assertTrue(heroes.stream().allMatch(hero -> "warrior".equals(hero.assetId)));
+            assertEquals("warrior2", heroes.get(1).assetId);
             assertEquals(5, heroes.stream().distinct().count());
 
             button(buttons, "slot-1").doClick();
@@ -106,7 +112,7 @@ class PartyPickerTest {
             picker.setLoading(false);
             started.set(null);
             start.doClick();
-            assertEquals(List.of("warrior", "warrior", "warrior", "Wizard"),
+            assertEquals(List.of("mage", "paladin", "bowman", "Wizard"),
                     started.get().battle.getPlayers().stream().map(hero -> hero.assetId)
                             .collect(java.util.stream.Collectors.toList()));
             for (int i = 0; i < 4; i++) {
