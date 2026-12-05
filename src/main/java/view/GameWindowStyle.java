@@ -28,8 +28,10 @@ final class GameWindowStyle {
             }
 
             @Override
-            protected Color getFocusColor() {
-                return ACCENT;
+            protected void paintFocus(Graphics graphics, AbstractButton target,
+                                      Rectangle view, Rectangle text, Rectangle icon) {
+                graphics.setColor(ACCENT);
+                graphics.fillRect(3, target.getHeight() - 4, target.getWidth() - 6, 2);
             }
 
             @Override
