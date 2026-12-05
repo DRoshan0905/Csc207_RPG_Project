@@ -115,8 +115,9 @@ public final class PartyPicker extends BackdropPanel {
             portraits.put(hero, scaled(source, 48, 40));
             illustrations.put(hero, scaled(source, 184, 150));
             JButton card = GameWindowStyle.button("", false);
-            card.setIcon(scaled(source, 108, 80));
-            card.setToolTipText(hero.name);
+            ImageIcon sprite = scaled(source, 108, 80);
+            card.setIcon(sprite);
+            card.setDisabledIcon(new ImageIcon(GrayFilter.createDisabledImage(sprite.getImage())));
             card.getAccessibleContext().setAccessibleName(hero.name);
             card.setName("card-" + hero.id);
             enableRosterDrag(card, hero);
@@ -295,8 +296,10 @@ public final class PartyPicker extends BackdropPanel {
             if (i == dropSlot && !loading) slot.setBorder(outline(true));
         }
         cards.forEach((hero, card) -> {
-            card.setEnabled(!loading);
-            card.setBorder(outline(hero == selected));
+            boolean onTeam = team.contains(hero);
+            card.setEnabled(!loading && !onTeam);
+            card.setBorder(outline(!onTeam && hero == selected));
+            card.setToolTipText(onTeam ? hero.name + " (on your team)" : hero.name);
         });
         add.setVisible(selected != null);
         add.setEnabled(canAdd(selected));
