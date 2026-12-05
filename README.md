@@ -159,7 +159,9 @@ Source code dependencies only point inward:
 
 **Source:** Sparklin Labs, Superpowers Asset Packs (files hosted on GitHub): https://github.com/sparklinlabs/superpowers-asset-packs
 
-`GameDataAccessObject` downloads hero and enemy sprites, animations, battle backgrounds, effects and item icons over HTTP, with no API key. Everything is cached in `superpowers-cache/`, so later launches work offline. Original artwork by Pixel-boy / Sparklin Labs, licensed CC0.
+`GameDataAccessObject` checks `superpowers-cache/` first. On a miss, `GitHubAssetClient` requests the asset's directory from the [GitHub Contents REST API](https://docs.github.com/en/rest/repos/contents#get-repository-content) on the asset repository's `master` branch. It reads the file's `download_url` with Gson and checks the download against GitHub's byte count and blob hash. The DAO validates the image before saving it. Sibling files share one directory lookup. Cached assets work offline, and no API key is required. Original artwork by Pixel-boy / Sparklin Labs, licensed CC0.
+
+**Presentation demo.** Start a battle once from the repository root to warm the cache, then close the game. Rename `superpowers-cache/fx/5.gif` to `5.gif.demo-backup` in the same folder. Restart the game and start a battle. Every battle loads this attack effect. The run console prints `Loading asset metadata: https://api.github.com/repos/sparklinlabs/superpowers-asset-packs/contents/rpg-battle-system/fx?ref=master`, and a fresh `5.gif` appears. Open that URL in a browser to show the JSON entry and its `download_url`. Restart with the same encounter using Continue to demonstrate a cache hit. If the network is unavailable during the demo, rename the backup to `5.gif` to restore the cached effect.
 
 ## How to run
 

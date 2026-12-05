@@ -23,17 +23,14 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.Path;
 
-import java.time.Duration;
-
 import java.util.HashMap;
+import java.util.Arrays;
+import java.util.Iterator;
 import java.util.Map;
 
 /**
@@ -41,13 +38,6 @@ import java.util.Map;
  * from the Superpowers RPG Battle System asset repository.
  */
 public class GameDataAccessObject implements GameDataAccessInterface {
-
-    private static final String PACKS =
-            "https://raw.githubusercontent.com/"
-                    + "sparklinlabs/superpowers-asset-packs/"
-                    + "master/";
-
-    private static final String ROOT = PACKS + "rpg-battle-system/";
 
     /** Button name to icon path, for actions without an effect animation. */
     static final Map<String, String> ACTION_ICONS = Map.of(
@@ -68,9 +58,6 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             ItemKind.STATUS_EFFECT, "fx/3.gif");
     static final int RUN_ICON_FRAME = 1;
 
-    // Paths starting with this come from another pack.
-    private static final String ITEM_PACK = "medieval-fantasy/";
-
     private static final Path CACHE =
             Path.of("superpowers-cache");
 
@@ -78,11 +65,17 @@ public class GameDataAccessObject implements GameDataAccessInterface {
             HeroDefinition.WARRIOR, 2, HeroDefinition.WARRIOR_TWO, 2, HeroDefinition.PALADIN, 8, HeroDefinition.MAGE, 11,
             HeroDefinition.BOWMAN, 3, HeroDefinition.WIZARD, 1);
 
-    private final HttpClient client =
-            HttpClient.newBuilder()
-                    .followRedirects(HttpClient.Redirect.NORMAL)
-                    .connectTimeout(Duration.ofSeconds(20))
-                    .build();
+    private final Path cache;
+    private final GitHubAssetClient client;
+
+    public GameDataAccessObject() {
+        this(CACHE, new GitHubAssetClient());
+    }
+
+    GameDataAccessObject(Path cache, GitHubAssetClient client) {
+        this.cache = cache;
+        this.client = client;
+    }
 
     @Override
     public GameAssets load(GameState state) throws Exception {
@@ -241,58 +234,32 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         return art;
     }
 
-    private byte[] bytes(String relativePath)
+    byte[] bytes(String relativePath)
             throws Exception {
 
-        Path file = CACHE.resolve(relativePath);
+        Path file = cache.resolve(relativePath);
 
         if (Files.isRegularFile(file)) {
             return Files.readAllBytes(file);
         }
 
-        HttpRequest request =
-                HttpRequest.newBuilder(
-                                URI.create(
-                                        (relativePath.startsWith(ITEM_PACK)
-                                                ? PACKS : ROOT)
-                                                + relativePath))
-                        .timeout(Duration.ofSeconds(45))
-                        .header("User-Agent", "CSC207-RPG")
-                        .GET()
-                        .build();
+        byte[] data = client.download(relativePath);
 
-        HttpResponse<byte[]> response =
-                client.send(
-                        request,
-                        HttpResponse.BodyHandlers.ofByteArray()
-                );
-
-        if (response.statusCode() != 200) {
-            throw new IOException(
-                    "Could not download "
-                            + relativePath
-                            + " (HTTP "
-                            + response.statusCode()
-                            + ")"
-            );
-        }
-
-        byte[] data = response.body();
-
-        try (ByteArrayInputStream input =
-                     new ByteArrayInputStream(data)) {
-
-            if (ImageIO.read(input) == null) {
-                throw new IOException(
-                        "Invalid image: " + relativePath
-                );
-            }
-        }
-
-        Files.createDirectories(file.getParent());
+        validateImage(relativePath, data);
 
         try {
-            Files.write(file, data);
+            Files.createDirectories(file.getParent());
+            Path pending = Files.createTempFile(file.getParent(), "asset-", ".tmp");
+            try {
+                Files.write(pending, data);
+                try {
+                    Files.move(pending, file, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    Files.move(pending, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(pending);
+            }
         } catch (IOException exception) {
             System.err.println(
                     "Could not cache "
@@ -303,6 +270,36 @@ public class GameDataAccessObject implements GameDataAccessInterface {
         }
 
         return data;
+    }
+
+    private static void validateImage(String path, byte[] data) throws IOException {
+        // Some ImageIO readers accept a partial final frame or a missing end marker.
+        boolean gif = path.endsWith(".gif");
+        byte[] end = gif ? new byte[]{0x3b} : new byte[]{0, 0, 0, 0, 'I', 'E', 'N', 'D',
+                (byte) 0xae, 0x42, 0x60, (byte) 0x82};
+        if (data.length < end.length
+                || !Arrays.equals(data, data.length - end.length, data.length, end, 0, end.length)) {
+            throw new IOException("Incomplete image: " + path);
+        }
+        try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw new IOException("Invalid image: " + path);
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input);
+                int frames = reader.getNumImages(true);
+                if (frames < 1 || !reader.getFormatName().equalsIgnoreCase(gif ? "gif" : "png")) {
+                    throw new IOException("Unexpected image format: " + path);
+                }
+                for (int frame = 0; frame < frames; frame++) {
+                    reader.read(frame);
+                }
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     private BufferedImage image(String relativePath)
