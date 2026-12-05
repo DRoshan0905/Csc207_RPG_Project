@@ -171,6 +171,7 @@ public class BattleView extends JPanel {
             System.currentTimeMillis();
 
     private final Timer timer;
+    private final HeroPortraitCue portraitCue = new HeroPortraitCue();
 
     //CONSTRUCTOR
 
@@ -250,6 +251,7 @@ public class BattleView extends JPanel {
 
         readyAt = System.currentTimeMillis();
 
+        startPortraitCue();
         timer = new Timer(16, e -> {
             update();
             updateHover();
@@ -853,6 +855,7 @@ public class BattleView extends JPanel {
         changedSinceSave = true;
         // Drops, the next turn and status effects happen in the EndTurn use case.
         endTurnController.execute();
+        startPortraitCue();
         String between = endTurnViewModel.getMessage();
         // Start the death animation for anything an effect defeated.
         for (Fighter enemy : battle.enemies()) {
@@ -1050,11 +1053,12 @@ public class BattleView extends JPanel {
         int width =
                 total / battle.players().size();
 
+        int rise = portraitCue.lift(battle.players().get(index), battle.isEnded(), System.nanoTime());
         return new Rectangle(
                 left + index * width,
-                getHeight() - 142,
+                getHeight() - 164 - rise,
                 width - 6,
-                126
+                148 + rise
         );
     }
 
@@ -1652,6 +1656,10 @@ public class BattleView extends JPanel {
 
     //PLAYER CARDS
 
+    private void startPortraitCue() {
+        portraitCue.start(battle.isEnded() ? null : battle.current(), System.nanoTime());
+    }
+
     private void drawCard(
             Graphics2D g,
             int index) {
@@ -1686,53 +1694,32 @@ public class BattleView extends JPanel {
                         .get(fighter)
                         .portrait;
 
+        Font nameFont = new Font("Dialog", Font.BOLD, 12);
+        int nameWidth = g.getFontMetrics(nameFont).stringWidth(fighter.name);
+        int rise = rectangle.height - 148;
+        double progress = (double) rise / HeroPortraitCue.HEIGHT_GAIN;
+        int restingWidth = Math.max(1, Math.min(84, rectangle.width - nameWidth - 20));
+        int raisedWidth = Math.min(120, rectangle.width - 16);
+        int portraitWidth = restingWidth + (int) Math.round((raisedWidth - restingWidth) * progress);
+        int portraitX = rectangle.x + 8 + (int) Math.round((rectangle.width - 16 - portraitWidth) * progress / 2);
         if (portrait != null) {
-
-            double scale =
-                    Math.min(
-                            45.0
-                                    / portrait
-                                    .getWidth(),
-
-                            35.0
-                                    / portrait
-                                    .getHeight()
-                    );
-
-            g.drawImage(
-                    portrait,
-                    rectangle.x + 8,
-                    rectangle.y + 9,
-
-                    (int) (
-                            portrait
-                                    .getWidth()
-                                    * scale
-                    ),
-
-                    (int) (
-                            portrait
-                                    .getHeight()
-                                    * scale
-                    ),
-
-                    null
-            );
+            double scale = Math.min((double) portraitWidth / portrait.getWidth(),
+                    (60 + 32 * progress) / portrait.getHeight());
+            int width = Math.max(1, (int) (portrait.getWidth() * scale));
+            int height = Math.max(1, (int) (portrait.getHeight() * scale));
+            g.drawImage(portrait, portraitX + (portraitWidth - width) / 2,
+                    rectangle.y + 72 + (int) Math.round(28 * progress) - height, width, height, null);
         }
 
-        text(
-                g,
-                fighter.name,
-                rectangle.x + 54,
-                rectangle.y + 29,
-                12,
-                TEXT
-        );
+        int restingNameX = restingWidth + 13;
+        int centeredNameX = (rectangle.width - nameWidth) / 2;
+        text(g, fighter.name, rectangle.x + restingNameX + (int) Math.round((centeredNameX - restingNameX) * progress),
+                rectangle.y + 43 + (int) Math.round(73 * progress), 12, TEXT);
 
         hpBar(
                 g,
                 rectangle.x + 9,
-                rectangle.y + 54,
+                rectangle.y + rise + 76,
                 rectangle.width - 18,
                 7,
                 fighter
@@ -1747,14 +1734,14 @@ public class BattleView extends JPanel {
                         + (fighter.hasFinishingBlowHpBonus() ? "↑" : ""),
 
                 rectangle.x + 9,
-                rectangle.y + 81,
+                rectangle.y + rise + 103,
                 12,
                 fighter.hasFinishingBlowHpBonus() ? BUFFED : TEXT
         );
 
         // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
-        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + 100);
-        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + 100);
+        int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + rise + 122);
+        drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + rise + 122);
 
         text(
                 g,
@@ -1762,7 +1749,7 @@ public class BattleView extends JPanel {
                         + fighter.speed,
 
                 rectangle.x + 9,
-                rectangle.y + 116,
+                rectangle.y + rise + 138,
                 10,
                 TEXT
         );
