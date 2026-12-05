@@ -14,6 +14,7 @@ public class Battle {
 
     private final TurnScheduler turnScheduler;
     private final DamagePolicy damagePolicy;
+    private final boolean magePair;
     private final int wave;
     private final Random buffRandom;
 
@@ -42,6 +43,13 @@ public class Battle {
     Battle(List<Fighter> players, List<Fighter> enemies,
            int wave, Random buffRandom, DamagePolicy damagePolicy) {
 
+        java.util.Set<HeroDefinition> roster = java.util.EnumSet.noneOf(HeroDefinition.class);
+        for (Fighter player : players) {
+            HeroDefinition.findById(player.assetId).ifPresent(roster::add);
+        }
+        boolean warriorPair = hasPair(roster, HeroDefinition.PairType.WARRIOR);
+        magePair = hasPair(roster, HeroDefinition.PairType.MAGE);
+        players.forEach(player -> player.setWarriorPair(warriorPair));
         this.players = players;
         this.enemies = enemies;
         this.wave = wave;
@@ -178,6 +186,10 @@ public class Battle {
         return attackWithPolicy(target, damagePolicy);
     }
 
+    private static boolean hasPair(java.util.Set<HeroDefinition> roster, HeroDefinition.PairType type) {
+        return roster.stream().filter(hero -> hero.pairType() == type).count() >= 2;
+    }
+
     public String attackWithPolicy(Fighter target, DamagePolicy policy) {
         java.util.Objects.requireNonNull(policy);
         Fighter attacker = current();
@@ -191,6 +203,9 @@ public class Battle {
         }
 
         int damage = policy.calculate(attacker, target);
+        if (magePair && attacker.player && policy instanceof SkillDamagePolicy) {
+            damage += damage / 10;
+        }
         damage = Math.max(1, damage);
         damage = Math.min(damage, target.getHp());
 

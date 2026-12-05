@@ -17,7 +17,7 @@ class PartySelectionTest {
 
     @Test void rosterShowsTheStatsUsedInBattle() {
         controller.viewRoster();
-        assertEquals(5, model.rows().size());
+        assertEquals(6, model.rows().size());
         for (int i = 0; i < model.rows().size(); i++) {
             var row = model.rows().get(i);
             var fighter = HeroDefinition.values()[i].createFighter();
@@ -45,7 +45,7 @@ class PartySelectionTest {
         controller.confirm(List.of("Wizard", "bowman", "mage", "paladin", "warrior"));
         assertEquals(List.of("Wizard", "bowman", "mage", "paladin", "warrior"), party);
         controller.confirm(Collections.nCopies(5, "warrior"));
-        assertEquals(Collections.nCopies(5, "warrior"), party);
+        assertEquals("Choose each hero only once.", model.error());
     }
 
     @Test void selectionCallbackReceivesAnImmutableSnapshotAndClearsPreviousError() {

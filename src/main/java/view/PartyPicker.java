@@ -146,7 +146,7 @@ public final class PartyPicker extends BackdropPanel {
 
             @Override
             public void mouseDragged(MouseEvent event) {
-                if (pressed == null || loading || team.size() == CAPACITY) return;
+                if (pressed == null || !canAdd(hero)) return;
                 if (!dragging && pressed.distance(event.getPoint()) < DragSource.getDragThreshold()) return;
                 dragging = true;
                 draggedSprite = card.getIcon();
@@ -167,7 +167,7 @@ public final class PartyPicker extends BackdropPanel {
                 dragging = false;
                 dropSlot = -1;
                 draggedSprite = null;
-                if (target >= 0 && !loading && team.size() < CAPACITY) {
+                if (target >= 0 && canAdd(hero)) {
                     team.add(target, hero);
                     activeSlot = target;
                     select(hero);
@@ -266,6 +266,10 @@ public final class PartyPicker extends BackdropPanel {
         refresh();
     }
 
+    private boolean canAdd(Row hero) {
+        return !loading && hero != null && !team.contains(hero) && team.size() < CAPACITY;
+    }
+
     private void refresh() {
         for (int i = 0; i < CAPACITY; i++) {
             JButton slot = slots.get(i);
@@ -284,7 +288,7 @@ public final class PartyPicker extends BackdropPanel {
             card.setBorder(outline(hero == selected));
         });
         add.setVisible(selected != null);
-        add.setEnabled(!loading && selected != null && team.size() < CAPACITY);
+        add.setEnabled(canAdd(selected));
         remove.setVisible(activeSlot >= 0);
         remove.setEnabled(!loading && activeSlot >= 0);
         start.setEnabled(!loading && !team.isEmpty());
