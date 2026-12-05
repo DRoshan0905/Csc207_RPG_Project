@@ -11,12 +11,56 @@ import use_case.party_management.PartyInteractor;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class PartyPickerTest {
+    @Test void draggingCardsBuildsAnOrderedTeamWithoutPressingAdd() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            List<String> started = new ArrayList<>();
+            PartyViewModel model = new PartyViewModel();
+            PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
+                    new PartyPresenter(model, started::addAll))), model, () -> {});
+            picker.setSize(1120, 700);
+            layoutChildren(picker);
+            List<AbstractButton> buttons = new ArrayList<>();
+            collectButtons(picker, buttons);
+            AbstractButton warrior = button(buttons, "card-warrior");
+            AbstractButton wizard = button(buttons, "card-Wizard");
+            AbstractButton front = button(buttons, "slot-0");
+            AbstractButton end = button(buttons, "slot-4");
+            drag(warrior, end);
+            drag(wizard, front);
+            drag(wizard, button(buttons, "Back"));
+            for (int i = 0; i < 4; i++) drag(warrior, end);
+            drag(wizard, front);
+            button(buttons, "Start Battle").doClick();
+            assertEquals(List.of("Wizard", "warrior", "warrior", "warrior", "warrior"), started);
+        });
+    }
+
+    private static void layoutChildren(Container parent) {
+        parent.doLayout();
+        for (Component child : parent.getComponents()) {
+            if (child instanceof Container) layoutChildren((Container) child);
+        }
+    }
+
+    private static void drag(AbstractButton card, AbstractButton destination) {
+        Point target = SwingUtilities.convertPoint(destination, destination.getWidth() / 2,
+                destination.getHeight() / 2, card);
+        long now = System.currentTimeMillis();
+        card.dispatchEvent(new MouseEvent(card, MouseEvent.MOUSE_PRESSED, now, MouseEvent.BUTTON1_DOWN_MASK,
+                5, 5, 1, false, MouseEvent.BUTTON1));
+        card.dispatchEvent(new MouseEvent(card, MouseEvent.MOUSE_DRAGGED, now, MouseEvent.BUTTON1_DOWN_MASK,
+                target.x, target.y, 0, false, MouseEvent.NOBUTTON));
+        card.dispatchEvent(new MouseEvent(card, MouseEvent.MOUSE_RELEASED, now, 0,
+                target.x, target.y, 1, false, MouseEvent.BUTTON1));
+    }
+
     @Test void selectsOnTheEventThreadAndRetainsChoicesAfterLoading() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             AtomicReference<Encounter> started = new AtomicReference<>();
