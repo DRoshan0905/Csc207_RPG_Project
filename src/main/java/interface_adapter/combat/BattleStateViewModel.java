@@ -36,6 +36,10 @@ public final class BattleStateViewModel {
         return battle.getWave();
     }
 
+    public boolean hasMagePair() {
+        return battle.hasMagePair();
+    }
+
     public String prompt() {
         return battle.prompt();
     }

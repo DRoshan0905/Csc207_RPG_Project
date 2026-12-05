@@ -47,8 +47,8 @@ public class Battle {
         for (Fighter player : players) {
             HeroDefinition.findById(player.assetId).ifPresent(roster::add);
         }
-        boolean warriorPair = hasPair(roster, HeroDefinition.PairType.WARRIOR);
-        magePair = hasPair(roster, HeroDefinition.PairType.MAGE);
+        boolean warriorPair = HeroDefinition.hasPair(roster, HeroDefinition.PairType.WARRIOR);
+        magePair = HeroDefinition.hasPair(roster, HeroDefinition.PairType.MAGE);
         players.forEach(player -> player.setWarriorPair(warriorPair));
         this.players = players;
         this.enemies = enemies;
@@ -186,8 +186,8 @@ public class Battle {
         return attackWithPolicy(target, damagePolicy);
     }
 
-    private static boolean hasPair(java.util.Set<HeroDefinition> roster, HeroDefinition.PairType type) {
-        return roster.stream().filter(hero -> hero.pairType() == type).count() >= 2;
+    public boolean hasMagePair() {
+        return magePair;
     }
 
     public String attackWithPolicy(Fighter target, DamagePolicy policy) {

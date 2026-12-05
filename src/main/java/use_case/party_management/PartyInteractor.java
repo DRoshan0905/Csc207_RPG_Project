@@ -3,6 +3,7 @@ package use_case.party_management;
 import entity.HeroDefinition;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public final class PartyInteractor implements PartyInputBoundary {
@@ -21,6 +22,16 @@ public final class PartyInteractor implements PartyInputBoundary {
     @Override
     public void viewRoster() {
         output.showRoster(roster);
+    }
+
+    @Override
+    public Map<String, String> activeBuffs(List<String> ids) {
+        var heroes = java.util.EnumSet.noneOf(HeroDefinition.class);
+        ids.forEach(id -> HeroDefinition.findById(id).ifPresent(heroes::add));
+        Map<String, String> buffs = new java.util.LinkedHashMap<>();
+        if (HeroDefinition.hasPair(heroes, HeroDefinition.PairType.WARRIOR)) buffs.put("Warrior pair", "+10% ATK");
+        if (HeroDefinition.hasPair(heroes, HeroDefinition.PairType.MAGE)) buffs.put("Mage pair", "+10% skill damage");
+        return java.util.Collections.unmodifiableMap(buffs);
     }
 
     @Override

@@ -29,6 +29,8 @@ public final class PartyPicker extends BackdropPanel {
     private final JButton start = GameWindowStyle.button("Start Battle", true);
     private final JButton back = GameWindowStyle.button("Back", false);
     private final JLabel count = label("", 14);
+    private final JLabel buffs = label("", 14);
+    private final PartyController controller;
     private final JLabel artwork = new JLabel("", SwingConstants.CENTER);
     private final JLabel name = label("Select a hero", 22);
     private final JLabel[] stats = new JLabel[4];
@@ -41,6 +43,7 @@ public final class PartyPicker extends BackdropPanel {
 
     public PartyPicker(PartyController controller, PartyViewModel model, Runnable onBack) {
         super(new BorderLayout(12, 14), 165);
+        this.controller = controller;
         setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
         add(label("Build your party", 26), BorderLayout.NORTH);
 
@@ -62,6 +65,7 @@ public final class PartyPicker extends BackdropPanel {
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
         footer.setOpaque(false);
+        footer.add(buffs);
         footer.add(count);
         footer.add(back);
         footer.add(start);
@@ -271,11 +275,18 @@ public final class PartyPicker extends BackdropPanel {
     }
 
     private void refresh() {
+        Map<String, String> active = controller.activeBuffs(team.stream().map(row -> row.id).collect(Collectors.toList()));
+        String bonusLine = String.join(" &nbsp; ", active.values());
         for (int i = 0; i < CAPACITY; i++) {
             JButton slot = slots.get(i);
             boolean filled = i < team.size();
             String position = i == 0 ? "Front" : Integer.toString(i + 1);
-            slot.setText(position + "   " + (filled ? team.get(i).name : "Empty"));
+            String label = position + "   " + (filled ? team.get(i).name : "Empty");
+            if (filled && !active.isEmpty()) {
+                label = "<html>" + position + " &nbsp; " + team.get(i).name
+                        + "<br><font color='#78E68C'>" + bonusLine + "</font></html>";
+            }
+            slot.setText(label);
             slot.setIcon(filled ? portraits.get(team.get(i)) : null);
             slot.setEnabled(filled && !loading);
             slot.setBorder(filled ? outline(i == activeSlot) : BorderFactory.createCompoundBorder(
@@ -294,6 +305,9 @@ public final class PartyPicker extends BackdropPanel {
         start.setEnabled(!loading && !team.isEmpty());
         back.setEnabled(!loading);
         count.setText(loading ? "Loading battle..." : team.size() + " / 5 heroes");
+
+        buffs.setText(active.isEmpty() ? "Active buffs: None" : "Active buffs: " + active.entrySet().stream().map(entry -> entry.getKey() + ": " + entry.getValue()).collect(Collectors.joining("   •   ")));
+        buffs.setForeground(active.isEmpty() ? GameWindowStyle.MUTED : new Color(120, 230, 140));
         revalidate();
         repaint();
     }

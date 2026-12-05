@@ -1725,34 +1725,15 @@ public class BattleView extends JPanel {
                 fighter
         );
 
-        text(
-                g,
-                fighter.hp
-                        + " / "
-                        + fighter.getMaxHp()
-                        + " HP"
-                        + (fighter.hasFinishingBlowHpBonus() ? "↑" : ""),
-
-                rectangle.x + 9,
-                rectangle.y + rise + 103,
-                12,
-                fighter.hasFinishingBlowHpBonus() ? BUFFED : TEXT
-        );
-
-        // Buffed stats are shown in green with an arrow, e.g. "ATK 42↑".
+        drawBuffStat(g, fighter.hp + " / " + fighter.getMaxHp() + " HP", fighter.hasFinishingBlowHpBonus() ? 1 : 0,
+                rectangle.x + 9, rectangle.y + rise + 103, 12);
         int statX = drawStat(g, fighter, Stat.ATTACK, rectangle.x + 9, rectangle.y + rise + 122);
         drawStat(g, fighter, Stat.DEFENSE, statX + 8, rectangle.y + rise + 122);
 
-        text(
-                g,
-                "SPD "
-                        + fighter.speed,
-
-                rectangle.x + 9,
-                rectangle.y + rise + 138,
-                10,
-                TEXT
-        );
+        int speedEnd = drawBuffStat(g, "SPD " + fighter.speed, 0, rectangle.x + 9, rectangle.y + rise + 138, 10);
+        if (battle.hasMagePair()) {
+            drawBuffStat(g, "Skill +10%", 1, speedEnd + 8, rectangle.y + rise + 138, 10);
+        }
     }
 
     private void hpBar(
@@ -1825,14 +1806,29 @@ public class BattleView extends JPanel {
 
     // Draws "ATK 34" (or "ATK 42↑" in green when buffed) and returns where it ended.
     private int drawStat(Graphics2D g, Fighter fighter, Stat stat, int x, int y) {
-        boolean buffed = fighter.isBuffed(stat) || fighter.hasFinishingBlowBonus(stat);
-        String label = stat.label() + " " + fighter.getStat(stat) + (buffed ? "↑" : "");
-
-        text(g, label, x, y, 10, buffed ? BUFFED : TEXT);
-
-        return x + g.getFontMetrics(new Font("Dialog", Font.BOLD, 10)).stringWidth(label);
+        int arrows = fighter.isBuffed(stat) ? 1 : 0;
+        if (fighter.hasFinishingBlowBonus(stat)) arrows++;
+        if (stat == Stat.ATTACK && fighter.hasWarriorPair()) arrows++;
+        return drawBuffStat(g, stat.label() + " " + fighter.getStat(stat), arrows, x, y, 10);
     }
 
+    private static final Polygon BUFF_CHEVRON = new Polygon(
+            new int[]{0, 5, 10, 10, 5, 0}, new int[]{4, 0, 4, 7, 3, 7}, 6);
+
+    private int drawBuffStat(Graphics2D g, String value, int arrows, int x, int y, int size) {
+        text(g, value, x, y, size, arrows > 0 ? BUFFED : TEXT);
+        int end = x + g.getFontMetrics().stringWidth(value);
+        if (arrows == 0) return end;
+        Graphics2D icon = (Graphics2D) g.create();
+        icon.setColor(new Color(65, 211, 76));
+        icon.translate(end + 3, y - 9 - (arrows - 1) * 3);
+        for (int i = 0; i < arrows; i++) {
+            icon.fill(BUFF_CHEVRON);
+            icon.translate(0, 6);
+        }
+        icon.dispose();
+        return end + 13;
+    }
     private void text(
             Graphics2D g,
             String text,
