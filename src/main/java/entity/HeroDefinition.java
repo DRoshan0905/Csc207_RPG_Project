@@ -40,6 +40,10 @@ public enum HeroDefinition {
 
     public enum PairType { WARRIOR, MAGE, NONE }
 
+    public static boolean hasPair(java.util.Set<HeroDefinition> roster, PairType type) {
+        return type != PairType.NONE && roster.stream().filter(hero -> hero.pairType() == type).count() >= 2;
+    }
+
     public PairType pairType() {
         switch (this) {
             case WARRIOR:

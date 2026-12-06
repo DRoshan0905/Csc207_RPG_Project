@@ -16,6 +16,10 @@ public class Fighter implements ItemTarget {
 
     private boolean warriorPair;
 
+    public boolean hasWarriorPair() {
+        return warriorPair;
+    }
+
     void setWarriorPair(boolean active) {
         warriorPair = active;
     }

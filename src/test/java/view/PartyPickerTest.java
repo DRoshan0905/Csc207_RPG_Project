@@ -18,6 +18,36 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PartyPickerTest {
+    @Test void footerTracksBothPairsAndRemovalBeforeBattle() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            PartyViewModel model = new PartyViewModel();
+            PartyPicker picker = new PartyPicker(new PartyController(new PartyInteractor(
+                    new PartyPresenter(model, ids -> fail("Preview started a battle")))), model, () -> {});
+            JPanel footer = (JPanel) ((BorderLayout) picker.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
+            JLabel preview = (JLabel) footer.getComponent(0);
+            assertEquals("Active buffs: None", preview.getText());
+            List<AbstractButton> buttons = new ArrayList<>();
+            collectButtons(picker, buttons);
+            for (String id : List.of("warrior", "warrior2", "mage", "Wizard")) {
+                button(buttons, "card-" + id).doClick();
+                button(buttons, "Add to Team").doClick();
+            }
+            assertTrue(preview.getText().contains("Warrior pair: +10% ATK"));
+            assertTrue(preview.getText().contains("Mage pair: +10% skill damage"));
+            for (int i = 0; i < 4; i++) {
+                String label = button(buttons, "slot-" + i).getText();
+                assertTrue(label.contains("+10% ATK") && label.contains("+10% skill damage"));
+            }
+            assertFalse(button(buttons, "slot-4").getText().contains("+10%"));
+            button(buttons, "slot-0").doClick();
+            button(buttons, "Remove from Team").doClick();
+            assertEquals("Active buffs: Mage pair: +10% skill damage", preview.getText());
+            assertTrue(button(buttons, "slot-0").getText().contains("+10% skill damage"));
+            assertFalse(button(buttons, "slot-0").getText().contains("+10% ATK"));
+            assertFalse(button(buttons, "slot-3").getText().contains("+10%"));
+        });
+    }
+
     @Test void draggingCardsBuildsAnOrderedTeamWithoutPressingAdd() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             List<String> started = new ArrayList<>();
