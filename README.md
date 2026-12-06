@@ -9,14 +9,14 @@ A Java Swing turn-based RPG battle game. You build a party of up to five heroes 
 | Ryder Lin | Ryder-Lin1 | Items, running away, battle results, enemy drops, status effects, turn flow |
 | Roshan Dahal | DRoshan0905 | Combat: attack, defend, skills, targeting, speed-based turn order |
 | Nina Li | numanuma01 | Waves, bosses, finishing-blow rewards, save and continue, battle log |
-| Sadiq | nezhadiseyedsadiq | Party management, random encounters, battle music |
+| Sadiq | nezhadiseyedsadiq | Party management, character selection, team formation and synergy, random encounters, battle music |
 
 ## User stories
 
 - **Roshan:** As a player, I want to attack, defend or use a hero's skill on the enemy I choose, with faster fighters acting first.
 - **Ryder:** As a player, I want to use items, run from a fight, and see a summary when a battle ends.
 - **Nina:** As a player, I want to fight harder waves and bosses, and save my run to continue later.
-- **Sadiq:** As a player, I want to build my own party and face a different group of enemies every wave.
+- **Sadiq:** As a player, I want to customize my party, arrange hero formations, and unlock team synergies to develop different strategies against randomized enemies.
 
 ## Use cases
 
@@ -53,13 +53,17 @@ Each use case lives in its own `use_case` package with an interactor, input and 
 | Continue a saved game | Restore the saved battle, party, enemies, background and turn | `use_case/save_load` (`LoadGameInteractor`) |
 | View the battle log | Combat history across waves, live or from the save | `use_case/battle_log` |
 
-### Sadiq: party and encounters
+### Sadiq: character selection, team formation and encounters
 
 | Use case | What the player gets | Code |
 |---|---|---|
-| Build a party | Choose one to five heroes, each character once, in battle order | `use_case/party_management` |
+| Select characters | Inspect each hero's portrait, HP, attack, defense and speed. Choose up to five distinct heroes from six. | `use_case/party_management`, `interface_adapter/party`, `view/PartyPicker` |
+| Arrange the formation | Drag a hero into the front or a later slot. Inserting or removing a hero keeps the rest in order. | `view/PartyPicker`, `PartyInteractor` |
+| Activate team synergies | Warrior + Warrior 2 grants the team +10% attack. Mage + Wizard grants +10% skill damage. Both bonuses can apply together. | `entity/HeroDefinition`, `Battle`, `Fighter` |
+| Read party and battle cues | The acting hero's card rises for their turn. PR #101 adds a buff summary, green slot bonuses and battle stat chevrons. PR #102 grays out heroes already on the team. | `view/PartyPicker`, `BattleView`, `HeroPortraitCue` |
+| Load battle artwork | Sprites, animations, backgrounds and icons are cached locally after retrieval through the GitHub Contents REST API. | `data_access/GameDataAccessObject`, `GitHubAssetClient` |
 | Generate an encounter | Three random enemies (one species for bosses) and one of 24 backgrounds | `use_case/encounter` |
-| Play battle music | A theme for each background and a boss theme | `use_case/music` |
+| Play battle music | Each background has its own theme. Boss fights use the boss theme on every background. | `use_case/music` |
 
 ## Pull requests
 
@@ -99,16 +103,19 @@ Every feature goes through a pull request using our PR template (description, de
 | Save/load and combat tests | #67, #68 |
 | Clean Architecture: save/load boundaries, BattleView dependencies | #69, #70 |
 
-### Sadiq (7)
+### Sadiq (16)
 
 | Area | PRs |
 |---|---|
-| Party management | #73 |
-| Random encounters and backgrounds | #75 |
-| Slot placement, formation bonuses, synergy display, raised active card | #76, #77, #78, #79 |
-| Battle music | #80 |
-
-> **Note:** #76–#79 were stacked pull requests. Each was merged into the branch below it, so their changes are on `feature/active-hero-portraits` but **not yet on `master`**. The features above describe `master`.
+| Party management and character-selection boundaries | [#73](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/73), [#91](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/91) |
+| Random encounters and backgrounds | [#75](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/75) |
+| Original slot placement, formation bonuses, synergy display and raised-card work (merged into feature branches) | [#76](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/76), [#77](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/77), [#78](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/78), [#79](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/79) |
+| Background and boss music, Java soundtrack renderer | [#80](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/80), [#89](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/89) |
+| GitHub Contents REST API for assets | [#90](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/90) |
+| Keyboard focus styling | [#92](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/92) |
+| Drag-and-drop party formation and active hero battle card | [#98](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/98), [#99](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/99) |
+| Warrior 2, unique heroes and class-pair bonuses | [#100](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/100) |
+| Team and battle buff indicators, unavailable roster cards | [#101](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/101), [#102](https://github.com/DRoshan0905/Csc207_RPG_Project/pull/102) |
 
 ## Architecture
 
@@ -157,7 +164,7 @@ Source code dependencies only point inward:
 
 ## API usage
 
-**Source:** Sparklin Labs, Superpowers Asset Packs (files hosted on GitHub): https://github.com/sparklinlabs/superpowers-asset-packs
+The game uses the `rpg-battle-system` and `medieval-fantasy` packs from the [Superpowers Asset Packs repository](https://github.com/sparklinlabs/superpowers-asset-packs). For example, the client sends a `GET` request for the [battle effects directory](https://api.github.com/repos/sparklinlabs/superpowers-asset-packs/contents/rpg-battle-system/fx?ref=master) with `Accept: application/vnd.github+json` and `User-Agent: CSC207-RPG`.
 
 `GameDataAccessObject` checks `superpowers-cache/` first. On a miss, `GitHubAssetClient` requests the asset's directory from the [GitHub Contents REST API](https://docs.github.com/en/rest/repos/contents#get-repository-content) on the asset repository's `master` branch. It reads the file's `download_url` with Gson and checks the download against GitHub's byte count and blob hash. The DAO validates the image before saving it. Sibling files share one directory lookup. Cached assets work offline, and no API key is required. Original artwork by Pixel-boy / Sparklin Labs, licensed CC0.
 
@@ -169,7 +176,11 @@ Source code dependencies only point inward:
 
 1. Clone the repository and open it in IntelliJ IDEA. Let Maven import `pom.xml`.
 2. Run `app.Main` (`src/main/java/app/Main.java`).
-3. **New Game** opens the team builder. Select a hero and use **Add to Team** to fill the next slot; build a team of one to five distinct heroes. Warrior and Warrior 2 grant the whole team +10% attack together. Mage and Wizard grant the whole team +10% skill damage together. Both bonuses can be active. The top slot is the front battle position. Click a filled slot and use **Remove from Team** to free it. Press **Start Battle**.
+3. Choose **New Game**. Click a hero in the middle column to inspect their stats on the right, or drag their portrait directly into **Your team** on the left. The top slot is the front battle position.
+   - Drop on a filled slot to insert the hero there. Drop on an empty slot or use **Add to Team** to fill the next available position.
+   - Choose one to five distinct heroes. Bring both Warriors for +10% team attack, Mage and Wizard for +10% team skill damage, or both pairs for both bonuses.
+   - To remove a hero, click their slot and choose **Remove from Team**. Once at least one slot is filled, choose **Start Battle**.
+
 4. In battle, pick an action:
    - **Attack** or **Skill**, then choose a living enemy.
    - **Defend** to guard.
