@@ -31,6 +31,7 @@ class PartyPickerTest {
             for (String id : List.of("warrior", "warrior2", "mage", "Wizard")) {
                 button(buttons, "card-" + id).doClick();
                 button(buttons, "Add to Team").doClick();
+                assertFalse(button(buttons, "card-" + id).isEnabled());
             }
             assertTrue(preview.getText().contains("Warrior pair: +10% ATK"));
             assertTrue(preview.getText().contains("Mage pair: +10% skill damage"));
@@ -41,6 +42,8 @@ class PartyPickerTest {
             assertFalse(button(buttons, "slot-4").getText().contains("+10%"));
             button(buttons, "slot-0").doClick();
             button(buttons, "Remove from Team").doClick();
+            assertTrue(button(buttons, "card-warrior").isEnabled());
+            assertFalse(button(buttons, "card-warrior2").isEnabled());
             assertEquals("Active buffs: Mage pair: +10% skill damage", preview.getText());
             assertTrue(button(buttons, "slot-0").getText().contains("+10% skill damage"));
             assertFalse(button(buttons, "slot-0").getText().contains("+10% ATK"));
@@ -63,6 +66,9 @@ class PartyPickerTest {
             AbstractButton front = button(buttons, "slot-0");
             AbstractButton end = button(buttons, "slot-4");
             drag(warrior, end);
+            assertFalse(warrior.isEnabled());
+            assertEquals("Warrior (on your team)", warrior.getToolTipText());
+            assertTrue(wizard.isEnabled());
             drag(wizard, front);
             drag(wizard, button(buttons, "Back"));
             drag(warrior, end);
