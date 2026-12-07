@@ -1,6 +1,10 @@
 package view;
 
-import java.awt.*;
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 
 /** A damage number that rises above a fighter and fades. */
 public class DamagePopup {

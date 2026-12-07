@@ -3,7 +3,8 @@ package view;
 import rendering.BattleArt;
 import org.junit.jupiter.api.Test;
 
-import java.awt.*;
+import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

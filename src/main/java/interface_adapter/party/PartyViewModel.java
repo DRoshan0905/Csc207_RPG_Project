@@ -4,8 +4,12 @@ import java.util.List;
 
 public final class PartyViewModel {
     public static final class Row {
-        public final String id, name;
-        public final int hp, attack, defense, speed;
+        public final String id;
+        public final String name;
+        public final int hp;
+        public final int attack;
+        public final int defense;
+        public final int speed;
 
         Row(String id, String name, int hp, int attack, int defense, int speed) {
             this.id = id;
@@ -20,6 +24,11 @@ public final class PartyViewModel {
     List<Row> rows = List.of();
     String error = "";
 
-    public List<Row> rows() { return rows; }
-    public String error() { return error; }
+    public List<Row> rows() {
+        return rows;
+    }
+
+    public String error() {
+        return error;
+    }
 }

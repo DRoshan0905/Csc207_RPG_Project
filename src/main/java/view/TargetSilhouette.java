@@ -1,7 +1,8 @@
 package view;
 
 import rendering.BattleArt;
-import java.awt.*;
+import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.IdentityHashMap;
 import java.util.Map;

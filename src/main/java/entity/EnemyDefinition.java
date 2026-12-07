@@ -8,7 +8,10 @@ public enum EnemyDefinition {
 
     public final String id;
     public final String displayName;
-    public final int hp, attack, defense, speed;
+    public final int hp;
+    public final int attack;
+    public final int defense;
+    public final int speed;
 
     EnemyDefinition(String id, String displayName, int hp, int attack, int defense, int speed) {
         this.id = id;

@@ -23,7 +23,8 @@ class TurnArchitectureTest {
     @Test void turnSchedulerDoesNotDependOnOuterLayers() throws Exception {
         for (Class<?> type : new Class<?>[]{TurnScheduler.class, TurnOrderPolicy.class, SpeedTurnOrderPolicy.class}) {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
-                assertFalse(field.getType().getName().matches("^(view|data_access|interface_adapter|app|use_case)\\..*"));
+                String fieldType = field.getType().getName();
+                assertFalse(fieldType.matches("^(view|data_access|interface_adapter|app|use_case)\\..*"));
             }
         }
         Path source = Paths.get("src/main/java/entity/TurnScheduler.java");

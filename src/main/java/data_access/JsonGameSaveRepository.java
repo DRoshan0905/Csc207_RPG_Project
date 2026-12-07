@@ -108,7 +108,8 @@ public final class JsonGameSaveRepository implements GameSaveRepository {
             for (JsonElement element : array(json, side)) {
                 JsonObject fighter = element.getAsJsonObject();
                 fighter.addProperty("boss", false);
-                for (String field : new String[]{"wavesCleared", "finishingBlows", "attackBonus", "defenseBonus", "hpBonus"}) {
+                String[] bonusFields = {"wavesCleared", "finishingBlows", "attackBonus", "defenseBonus", "hpBonus"};
+                for (String field : bonusFields) {
                     fighter.addProperty(field, 0);
                 }
             }

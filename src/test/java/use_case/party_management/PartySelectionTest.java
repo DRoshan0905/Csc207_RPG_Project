@@ -1,7 +1,9 @@
 package use_case.party_management;
 
 import entity.HeroDefinition;
-import interface_adapter.party.*;
+import interface_adapter.party.PartyController;
+import interface_adapter.party.PartyPresenter;
+import interface_adapter.party.PartyViewModel;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Arrays;

@@ -1,9 +1,14 @@
 package use_case.encounter;
 
-import entity.*;
+import entity.Fighter;
+import entity.SkillDamagePolicy;
 import org.junit.jupiter.api.Test;
 import use_case.WaveProgression;
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Queue;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EncounterInteractorTest {

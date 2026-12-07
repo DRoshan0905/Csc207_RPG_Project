@@ -119,7 +119,8 @@ class CleanArchitectureTest {
     };
 
     private static final String[] FEATURE_ADAPTERS = {
-            "party", "items", "run", "battle_results", "enemy_drops", "status_effects", "next_turn", "enemy_turn", "end_turn"};
+            "party", "items", "run", "battle_results", "enemy_drops",
+            "status_effects", "next_turn", "enemy_turn", "end_turn"};
 
     // ---------------------------------------------------------------- layers
 
@@ -159,7 +160,8 @@ class CleanArchitectureTest {
     @Test
     void featureViewsOnlyTalkToAdapters() throws IOException {
         List<String> bad = new ArrayList<>();
-        for (String view : new String[]{"ItemMenuView.java", "BattleResultsView.java", "GameWindow.java", "PartyPicker.java"}) {
+        String[] views = {"ItemMenuView.java", "BattleResultsView.java", "GameWindow.java", "PartyPicker.java"};
+        for (String view : views) {
             bad.addAll(importViolations(SRC.resolve("view").resolve(view), "entity", "use_case", "data_access"));
         }
         assertTrue(bad.isEmpty(), "views should only use controllers and view models: " + bad);

@@ -1,6 +1,9 @@
 package view;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Point;
 
 /** A circle on the ground under the fighter whose turn it is. */
 public class TurnMarker {

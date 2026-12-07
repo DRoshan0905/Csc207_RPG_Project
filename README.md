@@ -199,6 +199,18 @@ mvn clean test
 
 The JUnit tests cover entities, every use case, presenters and controllers, save files, Swing interaction for the item menu and party picker, and the architecture rules above.
 
+## Code style (Checkstyle)
+
+Every Maven build runs [Checkstyle](https://checkstyle.org/) before compiling, on both `src/main` and `src/test`. Any violation fails the build, so `mvn test` only passes on code that follows the team style. To check style on its own:
+
+```
+mvn checkstyle:check
+```
+
+- **Rules:** `config/checkstyle/checkstyle.xml`, covering imports (no star or unused imports), naming, braces, whitespace, line length (120), method length, parameter count and field visibility.
+- **Known exceptions:** `config/checkstyle/suppressions.xml` lists the few files we have not refactored yet, with the reason for each, such as the long painting methods in `BattleView`. Remove an entry once that code is fixed.
+- **IntelliJ:** install the CheckStyle-IDEA plugin and add `config/checkstyle/checkstyle.xml` as the active configuration to see violations while you type.
+
 ## Battle music
 
 Each of the 24 battle backgrounds has its own instrumental loop, and boss fights use a faster boss theme. Music stops at the results screen or when the window closes. Playback uses Java Sound and works offline.
