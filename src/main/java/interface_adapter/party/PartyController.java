@@ -11,9 +11,15 @@ public final class PartyController {
         this.input = input;
     }
 
-    public void viewRoster() { input.viewRoster(); }
+    public void viewRoster() {
+        input.viewRoster();
+    }
 
-    public Map<String, String> activeBuffs(List<String> ids) { return input.activeBuffs(ids); }
+    public Map<String, String> activeBuffs(List<String> ids) {
+        return input.activeBuffs(ids);
+    }
 
-    public void confirm(List<String> ids) { input.confirm(ids); }
+    public void confirm(List<String> ids) {
+        input.confirm(ids);
+    }
 }

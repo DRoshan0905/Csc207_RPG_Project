@@ -4,9 +4,28 @@ import interface_adapter.party.PartyController;
 import interface_adapter.party.PartyViewModel;
 import interface_adapter.party.PartyViewModel.Row;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.GrayFilter;
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.Border;
-import java.awt.*;
+import java.awt.AlphaComposite;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Point;
 import java.awt.dnd.DragSource;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -276,7 +295,8 @@ public final class PartyPicker extends BackdropPanel {
     }
 
     private void refresh() {
-        Map<String, String> active = controller.activeBuffs(team.stream().map(row -> row.id).collect(Collectors.toList()));
+        List<String> teamIds = team.stream().map(row -> row.id).collect(Collectors.toList());
+        Map<String, String> active = controller.activeBuffs(teamIds);
         String bonusLine = String.join(" &nbsp; ", active.values());
         for (int i = 0; i < CAPACITY; i++) {
             JButton slot = slots.get(i);
@@ -309,7 +329,10 @@ public final class PartyPicker extends BackdropPanel {
         back.setEnabled(!loading);
         count.setText(loading ? "Loading battle..." : team.size() + " / 5 heroes");
 
-        buffs.setText(active.isEmpty() ? "Active buffs: None" : "Active buffs: " + active.entrySet().stream().map(entry -> entry.getKey() + ": " + entry.getValue()).collect(Collectors.joining("   •   ")));
+        String buffList = active.entrySet().stream()
+                .map(entry -> entry.getKey() + ": " + entry.getValue())
+                .collect(Collectors.joining("   •   "));
+        buffs.setText(active.isEmpty() ? "Active buffs: None" : "Active buffs: " + buffList);
         buffs.setForeground(active.isEmpty() ? GameWindowStyle.MUTED : new Color(120, 230, 140));
         revalidate();
         repaint();

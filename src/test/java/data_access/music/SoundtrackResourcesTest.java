@@ -1,7 +1,9 @@
 package data_access.music;
 
 import org.junit.jupiter.api.Test;
-import javax.sound.sampled.*;
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.HashSet;

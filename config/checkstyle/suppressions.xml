@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!--
+  Known exceptions, kept small and explicit. Each one is a refactor we have chosen
+  to postpone, not a rule we disagree with. Remove an entry once the code is fixed.
+-->
+<suppressions>
+    <!-- Swing painting and sprite decoding: long drawing routines, to be split into helpers. -->
+    <suppress checks="MethodLength" files="view[\\/]BattleView\.java"/>
+    <suppress checks="MethodLength" files="data_access[\\/]GameDataAccessObject\.java"/>
+
+    <!-- Save snapshots and the results screen carry every saved field through one constructor. -->
+    <suppress checks="ParameterNumber" files="entity[\\/]BattleSnapshot\.java"/>
+    <suppress checks="ParameterNumber" files="use_case[\\/]battle_results[\\/]BattleResultsOutputData\.java"/>
+    <suppress checks="ParameterNumber" files="view[\\/]BattleView\.java"/>
+
+    <!-- Public mutable fields read and written across the battle code; to become private with accessors. -->
+    <suppress checks="VisibilityModifier" files="entity[\\/]Fighter\.java"/>
+    <suppress checks="VisibilityModifier" files="data_access[\\/]GameAssets\.java"/>
+    <suppress checks="VisibilityModifier" files="rendering[\\/]BattleArt\.java"/>
+
+    <!-- Tests may write small inline fakes on one line, e.g. public void stop() { events.add("stop"); } -->
+    <suppress checks="LeftCurly|OneStatementPerLine" files="src[\\/]test[\\/]"/>
+</suppressions>

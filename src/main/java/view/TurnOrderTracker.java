@@ -3,7 +3,11 @@ package view;
 import rendering.BattleArt;
 import entity.Fighter;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.util.List;
 import java.util.Map;
 

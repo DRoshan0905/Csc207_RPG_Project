@@ -6,7 +6,8 @@ import entity.Fighter;
 import org.junit.jupiter.api.Test;
 import use_case.Combat;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;

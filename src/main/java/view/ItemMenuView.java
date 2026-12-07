@@ -5,7 +5,12 @@ import interface_adapter.items.ItemsViewModel;
 import interface_adapter.items.UseItemController;
 import interface_adapter.items.ViewItemsController;
 
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Polygon;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Map;

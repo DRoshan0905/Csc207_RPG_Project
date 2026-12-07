@@ -27,7 +27,7 @@ public class Combat {
         AnimationType animationType();
     }
 
-    public static abstract class Action implements CombatAction {
+    public abstract static class Action implements CombatAction {
 
         protected final Battle battle;
         protected final OutputBoundary presenter;
@@ -38,7 +38,7 @@ public class Combat {
         }
     }
 
-    public static abstract class DamagingAction extends Action {
+    public abstract static class DamagingAction extends Action {
 
         protected DamagingAction(Battle battle, OutputBoundary presenter) {
             super(battle, presenter);
