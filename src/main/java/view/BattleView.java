@@ -56,10 +56,7 @@ public class BattleView extends JPanel {
     private static final int HERO_HEIGHT = 92;
     private static final int ENEMY_HEIGHT = 115;
 
-    private static final int MOVE_MS = 300;
     private static final int ENEMY_WAIT_MS = 350;
-
-    private static final double ATTACK_SPEED = 1;
 
     // Damage occurs 35% through the attack.
     private static final double HIT_POINT = .35;
@@ -165,8 +162,8 @@ public class BattleView extends JPanel {
     private Fighter victim;
     private String activeAction = "Attack";
 
-    // 0 ready, 1 approach, 2 strike, 3 return.
-    private int phase;
+    // Visual phase of the current combat animation.
+    private CombatAnimation.Phase phase = CombatAnimation.Phase.IDLE;
     private boolean paused;
     private boolean changedSinceSave = true;
     private Runnable checkpointAction;
@@ -283,7 +280,7 @@ public class BattleView extends JPanel {
     }
 
     public void atCheckpoint(Runnable action) {
-        if (phase == 0) {
+        if (phase == CombatAnimation.Phase.IDLE) {
             paused = true;
             action.run();
         } else {
@@ -416,7 +413,7 @@ public class BattleView extends JPanel {
 
     private boolean canAct() {
         return !paused && !battle.isEnded()
-                && phase == 0
+                && phase == CombatAnimation.Phase.IDLE
                 && battle.current() != null
                 && battle.current().player;
     }
@@ -733,7 +730,7 @@ public class BattleView extends JPanel {
         itemMenu.close();
         hitApplied = false;
 
-        phase = 1;
+        phase = CombatAnimation.Phase.APPROACH;
         phaseStart = System.currentTimeMillis();
 
         viewModel.setMessage(
@@ -748,7 +745,7 @@ public class BattleView extends JPanel {
 
     private void update() {
 
-        if (paused || (battle.isEnded() && phase == 0)) {
+        if (paused || (battle.isEnded() && phase == CombatAnimation.Phase.IDLE)) {
             return;
         }
 
@@ -759,14 +756,14 @@ public class BattleView extends JPanel {
                 now - phaseStart;
 
         // Approach target.
-        if (phase == 1
-                && elapsed >= MOVE_MS) {
+        if (phase == CombatAnimation.Phase.APPROACH
+                && elapsed >= CombatAnimation.MOVE_MS) {
 
-            phase = 2;
+            phase = CombatAnimation.Phase.STRIKE;
             phaseStart = now;
 
             // Attack animation.
-        } else if (phase == 2) {
+        } else if (phase == CombatAnimation.Phase.STRIKE) {
 
             long duration =
                     attackDuration();
@@ -804,21 +801,21 @@ public class BattleView extends JPanel {
             }
 
             if (elapsed >= duration) {
-                phase = 3;
+                phase = CombatAnimation.Phase.RETURN;
                 phaseStart = now;
             }
 
             // Return home.
-        } else if (phase == 3
-                && elapsed >= MOVE_MS) {
+        } else if (phase == CombatAnimation.Phase.RETURN
+                && elapsed >= CombatAnimation.MOVE_MS) {
 
-            phase = 0;
+            phase = CombatAnimation.Phase.IDLE;
             actor = null;
 
             finishTurn();
 
             // Enemy turn: the EnemyTurn use case picks the target; the view animates it.
-        } else if (phase == 0
+        } else if (phase == CombatAnimation.Phase.IDLE
                 && battle.current() != null
                 && !battle.current().player
                 && now - readyAt
@@ -842,7 +839,7 @@ public class BattleView extends JPanel {
                                 .get(actor)
                                 .attack
                                 .duration
-                                / ATTACK_SPEED
+                                / CombatAnimation.ATTACK_SPEED
                 )
         );
     }
@@ -993,7 +990,7 @@ public class BattleView extends JPanel {
                 home(fighter);
 
         if (fighter != actor
-                || phase == 0) {
+                || phase == CombatAnimation.Phase.IDLE) {
 
             return start;
         }
@@ -1001,36 +998,8 @@ public class BattleView extends JPanel {
         Point end =
                 contact();
 
-        double t =
-                Math.min(
-                        1,
-                        (System.currentTimeMillis()
-                                - phaseStart)
-                                / (double) MOVE_MS
-                );
-
-        if (phase == 2) {
-            return end;
-        }
-
-        t = t * t * (3 - 2 * t);
-
-        if (phase == 3) {
-            t = 1 - t;
-        }
-
-        return new Point(
-                (int) (
-                        start.x
-                                + (end.x - start.x)
-                                * t
-                ),
-                (int) (
-                        start.y
-                                + (end.y - start.y)
-                                * t
-                )
-        );
+        return CombatAnimation.position(start, end, phase,
+                System.currentTimeMillis() - phaseStart);
     }
 
     //UI BOXES
@@ -1174,7 +1143,7 @@ public class BattleView extends JPanel {
 
         drawActions(g);
 
-        if (phase == 2 && actor != null && victim != null) {
+        if (phase == CombatAnimation.Phase.STRIKE && actor != null && victim != null) {
             drawCombatEffect(g);
         }
 
@@ -1453,79 +1422,15 @@ public class BattleView extends JPanel {
         BattleArt.Art art =
                 assets.art.get(fighter);
 
-        BattleArt.Clip clip =
-                art.idle;
-
-        long now =
-                System.currentTimeMillis();
-
-        long time =
-                now - openedAt;
-
-        boolean loop = true;
-        boolean mirror =
-                art.mirror;
-
+        long now = System.currentTimeMillis();
+        boolean acting = fighter == actor;
+        boolean skill = fighter.alive() && acting && phase == CombatAnimation.Phase.STRIKE
+                && actions.get(activeAction).animationType() == Combat.AnimationType.SKILL;
+        CombatAnimation.Frame frame = CombatAnimation.frame(art, fighter.alive(),
+                acting ? phase : CombatAnimation.Phase.IDLE, skill, now - openedAt,
+                now - phaseStart, now - deaths.getOrDefault(fighter, now));
         if (!fighter.alive()) {
-
-            long since =
-                    now - deaths.getOrDefault(
-                            fighter,
-                            now
-                    );
-
-            if (art.dead != null) {
-                clip = art.dead;
-                time = since;
-                loop = false;
-            }
-
-            float alpha =
-                    art.dead == null
-                            ? Math.max(
-                            0,
-                            1 - since / 350f
-                    )
-                            : 1f;
-
-            g.setComposite(
-                    AlphaComposite
-                            .SrcOver
-                            .derive(alpha)
-            );
-
-        } else if (
-                fighter == actor
-                        && phase > 0) {
-
-            if (phase == 2) {
-                Combat.Action action = actions.get(activeAction);
-
-                clip = action.animationType()
-                        == Combat.AnimationType.SKILL
-                        ? art.skill
-                        : art.attack;
-            } else {
-                clip = art.move;
-            }
-
-            time =
-                    now - phaseStart;
-
-            if (phase == 2) {
-
-                time =
-                        (long) (
-                                time
-                                        * ATTACK_SPEED
-                        );
-
-                loop = false;
-            }
-
-            if (phase == 3) {
-                mirror = !mirror;
-            }
+            g.setComposite(AlphaComposite.SrcOver.derive(frame.alpha));
         }
 
         if (!battle.isEnded()
@@ -1554,18 +1459,10 @@ public class BattleView extends JPanel {
                         / art.idle.bodyHeight;
 
         if (canAct() && targetSelection != null && fighter == targetSelection.selected()) {
-            targetSilhouette.draw(g, clip, point, scale, mirror, time, loop);
+            targetSilhouette.draw(g, frame.clip, point, scale, frame.mirror, frame.elapsed, frame.loop);
         }
 
-        clip.draw(
-                g,
-                point.x,
-                point.y,
-                scale,
-                mirror,
-                time,
-                loop
-        );
+        frame.clip.draw(g, point.x, point.y, scale, frame.mirror, frame.elapsed, frame.loop);
 
         boolean bossFighter = fighter.isBoss();
         if (bossFighter) {
