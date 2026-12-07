@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the team builder's roster, valid and invalid teams, and read-only results. */
 class PartySelectionTest {
     private List<String> party;
     private final PartyViewModel model = new PartyViewModel();

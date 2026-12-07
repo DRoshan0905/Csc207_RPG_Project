@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests using weaken items on enemies and the cases where it is refused. */
 class UseItemInteractorWeakenTest {
 
     private Fighter hero;

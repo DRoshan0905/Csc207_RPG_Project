@@ -6,6 +6,7 @@ import use_case.Combat;
 
 import java.util.Objects;
 
+/** Picks attack, skill and defend effects from the loaded battle art. */
 public final class AssetAnimationProvider implements AnimationProvider {
     private final BattleArt assets;
 

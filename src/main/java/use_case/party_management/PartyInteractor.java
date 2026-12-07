@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/** Checks a chosen team of one to five distinct heroes and reports pair buffs. */
 public final class PartyInteractor implements PartyInputBoundary {
     private static final int MAX_PARTY_SIZE = 5;
     private final List<HeroRosterData> roster =

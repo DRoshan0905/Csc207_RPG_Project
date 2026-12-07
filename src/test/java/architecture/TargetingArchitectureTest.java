@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/** Checks targeting stays in its use case and depends on the TargetRule interface. */
 class TargetingArchitectureTest {
     @Test void targetingUseCaseDoesNotImportViewOrInfrastructure() throws Exception {
         Path folder = Path.of("src/main/java/use_case/targeting");

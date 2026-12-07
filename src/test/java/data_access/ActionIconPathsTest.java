@@ -6,6 +6,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests which asset files the Items and Run buttons use for their icons. */
 class ActionIconPathsTest {
     @Test
     void itemsUsesThePotionIcon() {

@@ -1,5 +1,6 @@
 package interface_adapter.combat;
 
+/** Holds the message shown in the battle dialogue box. */
 public class BattleViewModel {
 
     private String message =

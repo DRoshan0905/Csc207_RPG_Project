@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that the next wave keeps the party's inventory and loads the new enemies' art. */
 class GameAssetsTest {
     @Test
     void nextWaveUsesThePartyInventoryAndTheNewEncountersEnemyArt() {

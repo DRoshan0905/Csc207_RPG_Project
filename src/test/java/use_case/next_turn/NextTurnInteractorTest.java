@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests moving to the next turn by speed and detecting the end of battle. */
 class NextTurnInteractorTest {
 
     private final Recorder presenter = new Recorder();

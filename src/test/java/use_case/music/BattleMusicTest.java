@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that each background has its own theme and bosses use the boss theme. */
 class BattleMusicTest {
     private final Recorder player = new Recorder();
     private final BattleMusic music = new BattleMusic(player);

@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 
+/** Captures the battle and inventory as a GameState and saves it through the repository. */
 public final class SaveGameInteractor implements SaveGameInputBoundary {
     private final GameSaveRepository repository;
     private final Clock clock;

@@ -2,6 +2,7 @@ package use_case.end_turn;
 
 import java.util.List;
 
+/** The messages from each end-of-turn step, in order. */
 public class EndTurnOutputData {
     private final List<String> messages;
 

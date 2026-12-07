@@ -12,6 +12,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests battle summaries for victory, defeat and escape. */
 class BattleResultsInteractorTest {
 
     private Fighter warrior;

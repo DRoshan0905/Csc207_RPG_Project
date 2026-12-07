@@ -6,6 +6,7 @@ import use_case.view_items.ViewItemsOutputData;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Turns the inventory into item menu rows, dimming items nobody can use. */
 public class ViewItemsPresenter implements ViewItemsOutputBoundary {
     private final ItemsViewModel viewModel;
 

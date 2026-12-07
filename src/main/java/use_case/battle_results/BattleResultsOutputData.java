@@ -1,5 +1,6 @@
 package use_case.battle_results;
 
+/** Summary of a finished battle: outcome, wave, turns, items used and heroes left. */
 public class BattleResultsOutputData {
     private final boolean victory;
     private final boolean escaped;

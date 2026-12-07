@@ -1,5 +1,6 @@
 package use_case.use_item;
 
+/** Who used which item on whom, its effect, and what kind of item it was. */
 public class UseItemOutputData {
     private final String userName;
     private final String itemName;

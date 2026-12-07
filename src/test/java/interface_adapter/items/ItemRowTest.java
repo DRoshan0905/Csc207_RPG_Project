@@ -6,6 +6,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests when an item menu row counts as usable. */
 class ItemRowTest {
     @Test
     void usableWhenItWorksOnSomeone() {

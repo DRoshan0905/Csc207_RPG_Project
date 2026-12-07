@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/** The team builder: drag heroes from the roster into team slots and start the battle. */
 public final class PartyPicker extends BackdropPanel {
     private static final int CAPACITY = 5;
     private final List<Row> team = new ArrayList<>();

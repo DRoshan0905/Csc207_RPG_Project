@@ -10,6 +10,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the live and saved battle log data the controller returns. */
 class BattleLogControllerTest {
     @Test
     void liveLogKeepsTheEntriesAndEndedFlagWithoutASavedTimestamp() {

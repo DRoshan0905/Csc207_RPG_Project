@@ -1,5 +1,6 @@
 package use_case.use_item;
 
+/** The item to use and the index of its target. */
 public class UseItemInputData {
     private final String itemName;
     private final int targetIndex;

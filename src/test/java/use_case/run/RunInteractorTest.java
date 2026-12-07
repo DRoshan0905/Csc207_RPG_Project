@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the escape chance, its limits, and that bosses cannot be run from. */
 class RunInteractorTest {
 
     private final Recorder presenter = new Recorder();

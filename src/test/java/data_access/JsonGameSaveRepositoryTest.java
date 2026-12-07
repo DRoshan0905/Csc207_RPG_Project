@@ -21,6 +21,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests save files round-trip, older versions load, and invalid saves are rejected. */
 class JsonGameSaveRepositoryTest {
     @TempDir Path directory;
     private static final String TIME = "2026-11-29T20:00:00Z";

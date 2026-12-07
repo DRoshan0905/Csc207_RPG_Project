@@ -1,5 +1,6 @@
 package interface_adapter.status_effects;
 
+/** Holds the status effect message for the battle screen. */
 public class StatusEffectsViewModel {
     private String message = "";
 

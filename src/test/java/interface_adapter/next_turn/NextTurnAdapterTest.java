@@ -5,6 +5,7 @@ import use_case.next_turn.NextTurnOutputData;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the next turn controller and presenter. */
 class NextTurnAdapterTest {
 
     @Test

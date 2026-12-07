@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
+/** Maps each hero to its skill damage, so a new skill is one register call. */
 public final class SkillRegistry {
     private final Map<String, SkillDamagePolicy> policies = new HashMap<>();
     private final SkillDamagePolicy fallback = new HeroSkillDamage(25, 0);

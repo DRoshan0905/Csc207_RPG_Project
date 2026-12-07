@@ -17,6 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that a checkpoint is written with the current fighters and battle log. */
 class JsonGameSaveWriteTest {
     @TempDir Path directory;
 

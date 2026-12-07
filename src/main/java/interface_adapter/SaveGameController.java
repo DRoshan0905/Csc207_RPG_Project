@@ -5,6 +5,7 @@ import use_case.save_load.SaveGameInputBoundary;
 
 import java.io.IOException;
 
+/** Captures a checkpoint during battle and writes it to the save slot. */
 public final class SaveGameController {
     private final SaveGameInputBoundary interactor;
 

@@ -8,6 +8,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests which targets each item may be used on. */
 class ItemTargetRuleTest {
     private final Fighter hero = new Fighter("Warrior", true, 100, 20, 10, 50);
     private final Fighter mage = new Fighter("Mage", true, 80, 30, 5, 40);

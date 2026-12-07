@@ -3,6 +3,7 @@ package interface_adapter.run;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
+/** Holds the run result message and notifies the view of escapes and refusals. */
 public class RunViewModel {
     /** Fired after a run attempt; the new value is true if the party escaped. */
     public static final String RUN_ATTEMPTED = "runAttempted";

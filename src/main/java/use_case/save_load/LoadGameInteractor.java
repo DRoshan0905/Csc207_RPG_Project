@@ -4,6 +4,7 @@ import use_case.battle_log.BattleLogOutputData;
 
 import java.io.IOException;
 
+/** Loads a saved game or its battle log through the save repository. */
 public final class LoadGameInteractor implements LoadGameInputBoundary {
     private final GameSaveRepository repository;
 

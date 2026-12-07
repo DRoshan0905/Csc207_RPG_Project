@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+/** One fight between heroes and enemies: turn order, attacks, defending, escape, log and outcome. */
 public class Battle {
 
     private final List<Fighter> players;

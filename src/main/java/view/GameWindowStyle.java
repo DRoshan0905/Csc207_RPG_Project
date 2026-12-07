@@ -27,6 +27,7 @@ import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 
+/** Shared colors, buttons, scroll bars and dialog styling for the game's Swing screens. */
 final class GameWindowStyle {
     static final Color BACKGROUND = new Color(10, 24, 34);
     static final Color PANEL = new Color(13, 36, 51);

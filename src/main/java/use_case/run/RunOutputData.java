@@ -1,5 +1,6 @@
 package use_case.run;
 
+/** Who tried to run, whether they escaped, and the escape chance. */
 public class RunOutputData {
     private final String runnerName;
     private final boolean escaped;

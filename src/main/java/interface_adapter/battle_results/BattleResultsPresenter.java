@@ -5,6 +5,7 @@ import use_case.battle_results.BattleResultsOutputData;
 
 import java.util.List;
 
+/** Turns a battle summary into the title, subtitle and stats on the results screen. */
 public class BattleResultsPresenter implements BattleResultsOutputBoundary {
     private final BattleResultsViewModel viewModel;
 

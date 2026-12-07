@@ -11,6 +11,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 
+/** A panel that paints the game's artwork behind menu screens. */
 class BackdropPanel extends JPanel {
     private static final BufferedImage ARTWORK = loadArtwork();
     private final Color shade;

@@ -12,6 +12,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests which animation each combat action and fighter uses. */
 class CombatAnimationTest {
 
     private static BattleArt.Clip clip(int color) {

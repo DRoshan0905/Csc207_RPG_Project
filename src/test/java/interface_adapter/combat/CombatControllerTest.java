@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+/** Tests that the combat controller passes the action and target to the use case. */
 class CombatControllerTest {
 
     @Test

@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
+/** State of the item menu, and which item was just used for its effect animation. */
 public class ItemsViewModel {
     /** Fired after an item is used; the new value is the target's index. */
     public static final String ITEM_USED = "itemUsed";

@@ -7,6 +7,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+/** Tests the turn and item-use counts shown on the results screen. */
 class BattleStatsTest {
 
     @Test

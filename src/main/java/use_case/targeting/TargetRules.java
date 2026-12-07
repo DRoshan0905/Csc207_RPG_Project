@@ -5,6 +5,7 @@ import entity.Fighter;
 import java.util.List;
 import java.util.function.IntPredicate;
 
+/** Ready-made target rules: living enemies, yourself, living allies, or what an item can affect. */
 public final class TargetRules {
     private TargetRules() { }
 

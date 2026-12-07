@@ -47,6 +47,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/** The battle screen: draws fighters and the turn tracker, and handles actions and targeting. */
 public class BattleView extends JPanel {
 
     //SIZE AND TIMING

@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests the run messages for escaping, failing and being refused. */
 class RunPresenterTest {
 
     private final RunViewModel viewModel = new RunViewModel();

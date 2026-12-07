@@ -3,6 +3,7 @@ package interface_adapter.run;
 import use_case.run.RunOutputBoundary;
 import use_case.run.RunOutputData;
 
+/** Reports whether the party escaped, the chance it had, or why running is not allowed. */
 public class RunPresenter implements RunOutputBoundary {
     private final RunViewModel viewModel;
 

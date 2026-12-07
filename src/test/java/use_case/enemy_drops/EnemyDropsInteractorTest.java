@@ -18,6 +18,7 @@ import java.util.function.DoubleSupplier;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests when defeated enemies drop items and that each rolls only once. */
 class EnemyDropsInteractorTest {
 
     private Fighter slime;

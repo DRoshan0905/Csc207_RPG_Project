@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests using buff items on heroes and the cases where it is refused. */
 class UseItemInteractorBuffTest {
 
     private Fighter warrior;

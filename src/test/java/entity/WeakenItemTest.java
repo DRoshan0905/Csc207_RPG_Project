@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests weaken items: targets, stat decrease, floor limits and the effect on damage. */
 class WeakenItemTest {
 
     private Fighter monster;

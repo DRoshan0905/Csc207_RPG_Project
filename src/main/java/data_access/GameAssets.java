@@ -11,6 +11,7 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Everything one battle needs on screen: the battle, background, sprites, sounds, inventory and icons. */
 public class GameAssets {
 
     public Battle battle;

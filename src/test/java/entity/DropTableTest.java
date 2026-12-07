@@ -6,6 +6,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests rolling a drop table, its probabilities and stacking dropped items. */
 class DropTableTest {
 
     private final Item potion = new HealingItem("Potion", 30);

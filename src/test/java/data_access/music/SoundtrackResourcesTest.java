@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that all 25 bundled tracks decode and are distinct. */
 class SoundtrackResourcesTest {
     @Test void allTwentyFiveTracksDecodeAndHaveDistinctLoopReadyPcm() throws Exception {
         Set<String> hashes = new HashSet<>();

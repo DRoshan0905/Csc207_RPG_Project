@@ -4,6 +4,7 @@ import use_case.party_management.PartyInputBoundary;
 import java.util.List;
 import java.util.Map;
 
+/** Passes the team builder's roster, buff and confirm requests to the party use case. */
 public final class PartyController {
     private final PartyInputBoundary input;
 

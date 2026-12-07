@@ -74,6 +74,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ExecutionException;
 
+/** Entry point: opens the game window, then wires and starts each part of a battle run. */
 public class Main {
 
     private static final int RESULTS_DELAY_MS = 1400;

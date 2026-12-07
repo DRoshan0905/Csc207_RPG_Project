@@ -5,6 +5,7 @@ import entity.Fighter;
 
 import java.util.List;
 
+/** Read-only view of the battle state that the battle screen draws from. */
 public final class BattleStateViewModel {
     private final Battle battle;
     private final List<Fighter> players;

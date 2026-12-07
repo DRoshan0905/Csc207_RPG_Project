@@ -1,5 +1,6 @@
 package entity;
 
+/** An item that restores HP to a living hero. */
 public class HealingItem implements Item {
     private final String name;
     private final int amount;

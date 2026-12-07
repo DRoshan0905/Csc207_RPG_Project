@@ -2,6 +2,7 @@ package interface_adapter.enemy_drops;
 
 import use_case.enemy_drops.EnemyDropsInputBoundary;
 
+/** Collects item drops from enemies defeated this turn. */
 public class EnemyDropsController {
     private final EnemyDropsInputBoundary interactor;
 

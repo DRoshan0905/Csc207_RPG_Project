@@ -8,6 +8,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that every item kind has its own effect from the battle effects pack. */
 class ItemEffectPathsTest {
     @Test
     void everyItemKindHasAnEffect() {

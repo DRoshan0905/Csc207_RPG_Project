@@ -15,6 +15,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the inventory listing and each item's eligible targets. */
 class ViewItemsInteractorTest {
     private final Fighter warrior = new Fighter("Warrior", true, 100, 30, 20, 90);
     private final Fighter mage = new Fighter("Mage", true, 80, 20, 10, 70);

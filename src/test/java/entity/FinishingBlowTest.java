@@ -8,6 +8,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests finishing-blow rewards: who earns them, caps, and keeping them across waves. */
 class FinishingBlowTest {
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90, false, "warrior");
     private final Random firstBuff = new Random() {

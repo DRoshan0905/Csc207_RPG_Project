@@ -5,6 +5,7 @@ import use_case.use_item.UseItemOutputData;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that the view model knows which item was used before listeners run. */
 class UseItemPresenterEffectTest {
     @Test
     void viewModelKnowsTheItemKindAndSideBeforeListenersRun() {

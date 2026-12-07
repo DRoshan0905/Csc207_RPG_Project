@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the end-of-turn controller and presenter. */
 class EndTurnAdapterTest {
     @Test
     void presenterPutsOneEventPerLine() {

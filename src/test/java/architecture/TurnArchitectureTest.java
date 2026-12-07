@@ -13,6 +13,7 @@ import java.nio.file.Paths;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/** Checks turn order is a swappable policy and the scheduler has no outer-layer dependencies. */
 class TurnArchitectureTest {
     @Test void schedulingPolicyIsAnAbstraction() {
         assertTrue(TurnOrderPolicy.class.isInterface());

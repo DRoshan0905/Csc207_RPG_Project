@@ -2,6 +2,7 @@ package use_case.battle_log;
 
 import java.util.List;
 
+/** The battle log's entries, whether the battle ended, and when it was saved. */
 public final class BattleLogOutputData {
     public final List<String> entries;
     public final boolean battleEnded;

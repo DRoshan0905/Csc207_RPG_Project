@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/** Tracks whose turn it is, skips defeated fighters and previews the coming turns. */
 public final class TurnScheduler {
     private final List<Fighter> order;
     private int index;

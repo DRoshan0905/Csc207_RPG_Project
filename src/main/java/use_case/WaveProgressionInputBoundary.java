@@ -5,6 +5,7 @@ import entity.Fighter;
 
 import java.util.List;
 
+/** Input boundary for advancing to the next wave. */
 public interface WaveProgressionInputBoundary {
     Battle nextWave(Battle completed, List<Fighter> encounterEnemies);
 }

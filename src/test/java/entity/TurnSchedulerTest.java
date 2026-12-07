@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests turn order, wrapping, skipping the defeated and swapping the policy. */
 class TurnSchedulerTest {
     private Fighter fighter(String name, int speed) {
         return new Fighter(name, true, 100, 20, 10, speed);

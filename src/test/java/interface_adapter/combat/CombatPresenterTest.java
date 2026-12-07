@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests that combat success and failure messages reach the view model. */
 class CombatPresenterTest {
 
     @Test

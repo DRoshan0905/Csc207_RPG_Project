@@ -1,5 +1,6 @@
 package use_case.enemy_turn;
 
+/** Which enemy attacks and which hero it targets. */
 public class EnemyTurnOutputData {
     private final String attackerName;
     private final int targetIndex;

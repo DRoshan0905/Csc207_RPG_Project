@@ -6,6 +6,7 @@ import entity.HeroDefinition;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests when a hero's battle card is raised or at rest. */
 class HeroPortraitCueTest {
     @Test void cardStaysRaisedUntilTheNextWarriorTakesOver() {
         HeroPortraitCue cue = new HeroPortraitCue();

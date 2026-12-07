@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the order of end-of-turn steps and the messages they report. */
 class EndTurnInteractorTest {
     private EndTurnOutputData output;
     private final EndTurnOutputBoundary presenter = data -> output = data;

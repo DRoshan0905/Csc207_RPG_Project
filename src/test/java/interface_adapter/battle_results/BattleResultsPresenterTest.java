@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the results screen text for victory, defeat and escape. */
 class BattleResultsPresenterTest {
 
     private final BattleResultsViewModel viewModel = new BattleResultsViewModel();

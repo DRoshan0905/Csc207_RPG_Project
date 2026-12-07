@@ -5,6 +5,7 @@ import use_case.save_load.LoadGameInputBoundary;
 
 import java.io.IOException;
 
+/** Checks for a save and loads the saved game or its battle log for the title screen. */
 public final class LoadGameController {
     private final LoadGameInputBoundary interactor;
 

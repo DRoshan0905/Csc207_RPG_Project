@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests button focus styling and translucent dialog painting. */
 class GameWindowStyleTest {
     @Test
     void focusMarksTheButtonEdgeAndLeavesTheLabelAlone() throws Exception {

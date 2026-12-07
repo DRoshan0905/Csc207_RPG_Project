@@ -14,6 +14,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests snapshots restore buffs, guarding, turn order and the log correctly. */
 class SaveStateTest {
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90, false, "warrior");
     private final Fighter ally = new Fighter("Mage", true, 60, 20, 10, 70, false, "mage");

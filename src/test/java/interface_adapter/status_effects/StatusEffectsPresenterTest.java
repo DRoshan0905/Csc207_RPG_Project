@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests the status effect messages and controller. */
 class StatusEffectsPresenterTest {
 
     private final StatusEffectsViewModel viewModel = new StatusEffectsViewModel();

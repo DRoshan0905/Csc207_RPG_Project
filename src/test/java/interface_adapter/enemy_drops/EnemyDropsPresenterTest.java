@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests the item-drop messages and the drops controller. */
 class EnemyDropsPresenterTest {
 
     private final EnemyDropsViewModel viewModel = new EnemyDropsViewModel();

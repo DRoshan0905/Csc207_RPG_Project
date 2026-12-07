@@ -5,6 +5,7 @@ import entity.Battle;
 import entity.Fighter;
 import entity.SkillRegistry;
 
+/** The Combat use case: Attack, Skill and Defend actions run by one interactor. */
 public class Combat {
 
     public interface InputBoundary {

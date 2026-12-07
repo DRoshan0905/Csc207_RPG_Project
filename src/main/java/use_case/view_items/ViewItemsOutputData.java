@@ -3,6 +3,7 @@ package use_case.view_items;
 import java.util.List;
 import java.util.Set;
 
+/** Each item in stock with its description, count, side and usable targets. */
 public class ViewItemsOutputData {
     private final List<Entry> entries;
 

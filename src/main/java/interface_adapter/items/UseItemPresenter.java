@@ -3,6 +3,7 @@ package interface_adapter.items;
 import use_case.use_item.UseItemOutputBoundary;
 import use_case.use_item.UseItemOutputData;
 
+/** Updates the item menu and battle message after an item is used or refused. */
 public class UseItemPresenter implements UseItemOutputBoundary {
     private final ItemsViewModel viewModel;
 

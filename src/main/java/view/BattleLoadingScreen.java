@@ -11,6 +11,7 @@ import java.awt.Font;
 import java.awt.GridBagLayout;
 import java.awt.event.MouseAdapter;
 
+/** Shows the artwork and a progress message while battle assets load. */
 final class BattleLoadingScreen extends BackdropPanel {
     private final JLabel message = new JLabel("", SwingConstants.CENTER);
     private final JProgressBar progress = new JProgressBar();

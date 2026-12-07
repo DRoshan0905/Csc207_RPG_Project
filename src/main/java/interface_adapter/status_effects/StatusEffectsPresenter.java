@@ -3,6 +3,7 @@ package interface_adapter.status_effects;
 import use_case.status_effects.StatusEffectsOutputBoundary;
 import use_case.status_effects.StatusEffectsOutputData;
 
+/** Joins this turn's status effect messages into lines. */
 public class StatusEffectsPresenter implements StatusEffectsOutputBoundary {
     private final StatusEffectsViewModel viewModel;
 

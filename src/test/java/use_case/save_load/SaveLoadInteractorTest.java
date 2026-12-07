@@ -14,6 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests saving and loading games through the repository, including errors. */
 class SaveLoadInteractorTest {
     private final RecordingRepository repository = new RecordingRepository();
     private final Instant savedAt = Instant.parse("2026-12-01T17:00:00Z");

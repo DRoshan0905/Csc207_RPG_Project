@@ -1,5 +1,6 @@
 package use_case.next_turn;
 
+/** Whether the battle ended and who acts next. */
 public class NextTurnOutputData {
     private final boolean battleEnded;
     private final String nextFighterName;

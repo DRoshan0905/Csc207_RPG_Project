@@ -1,5 +1,6 @@
 package interface_adapter.enemy_turn;
 
+/** Holds which hero the enemy attacks, so the view can animate it. */
 public class EnemyTurnViewModel {
     private int targetIndex = -1;
 

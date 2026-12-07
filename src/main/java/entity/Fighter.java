@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.StringJoiner;
 
+/** A hero or monster with HP, attack, defense, speed, buffs and status effects. */
 public class Fighter implements ItemTarget {
 
     public final String name;

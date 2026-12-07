@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests attack damage, guarding, invalid targets and winning a battle. */
 class BattleCombatTest {
 
     private Fighter hero() {

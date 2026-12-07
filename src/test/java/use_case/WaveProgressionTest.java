@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests advancing waves: stronger enemies, boss waves and keeping the party. */
 class WaveProgressionTest {
     private final WaveProgression progression = new WaveProgression();
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 80);

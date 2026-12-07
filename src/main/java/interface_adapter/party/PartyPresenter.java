@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+/** Fills the team builder's view model with the roster, or the reason a team was refused. */
 public final class PartyPresenter implements PartyOutputBoundary {
     private final PartyViewModel model;
     private final Consumer<List<String>> onStart;

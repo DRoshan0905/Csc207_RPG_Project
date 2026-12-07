@@ -1,5 +1,6 @@
 package entity;
 
+/** An item that brings a defeated hero back with part of their HP. */
 public class ReviveItem implements Item {
     private final String name;
 

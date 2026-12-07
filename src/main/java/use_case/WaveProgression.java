@@ -6,6 +6,7 @@ import entity.Fighter;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Starts the next, stronger wave after a victory, keeping the party and their progress. */
 public class WaveProgression implements WaveProgressionInputBoundary {
     @Override
     public Battle nextWave(Battle completed, List<Fighter> encounterEnemies) {

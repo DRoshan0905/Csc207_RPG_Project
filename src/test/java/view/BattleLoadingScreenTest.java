@@ -12,6 +12,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the loading screen artwork and stopping its progress animation. */
 class BattleLoadingScreenTest {
     @Test
     void loadingShowsTheBundledArtworkAndStopsProgressWhenClosed() throws Exception {

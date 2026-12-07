@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that Battle's teams and ended flag cannot be changed from outside. */
 class BattleEncapsulationTest {
     private final Fighter hero = new Fighter("Warrior", true, 100, 20, 10, 50);
     private final Fighter slime = new Fighter("Slime", false, 50, 10, 5, 40);

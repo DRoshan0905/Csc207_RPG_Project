@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 
+/** Builds the party and draws random enemies and a random background for each wave. */
 public final class EncounterInteractor implements EncounterInputBoundary {
     private final IntUnaryOperator nextInt;
 

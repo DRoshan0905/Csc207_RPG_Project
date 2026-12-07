@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests choosing targets with keys and the mouse, skipping invalid ones. */
 class TargetSelectionTest {
     private Fighter fighter(String name, boolean player) {
         return new Fighter(name, player, 100, 30, 10, 15);

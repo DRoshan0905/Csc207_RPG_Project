@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the Combat use case's attack and defend actions. */
 class CombatInteractorTest {
     private final Fighter hero = new Fighter("Warrior", true, 100, 30, 20, 90);
     private final Fighter ally = new Fighter("Mage", true, 80, 20, 10, 70);

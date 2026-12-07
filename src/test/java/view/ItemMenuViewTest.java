@@ -16,6 +16,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the item menu's keyboard navigation, selection and scroll arrows. */
 class ItemMenuViewTest {
     private static final Rectangle BOX = new Rectangle(20, 400, 460, 126);
 

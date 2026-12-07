@@ -1,5 +1,6 @@
 package interface_adapter.end_turn;
 
+/** Holds the end-of-turn message for the battle screen. */
 public class EndTurnViewModel {
     private String message = "";
 

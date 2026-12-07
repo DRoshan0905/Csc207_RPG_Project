@@ -6,6 +6,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that escaping ends a battle without a winner. */
 class BattleEscapeTest {
 
     private Battle battle() {

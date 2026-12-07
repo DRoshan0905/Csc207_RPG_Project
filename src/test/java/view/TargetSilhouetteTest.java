@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/** Tests that the target outline follows the sprite's shape. */
 class TargetSilhouetteTest {
     @Test void rendersWhiteSpriteShapedRimWithoutDrawingSolidRectangle() {
         BufferedImage frame = new BufferedImage(12, 12, BufferedImage.TYPE_INT_ARGB);

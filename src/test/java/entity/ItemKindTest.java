@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that each item type reports its kind. */
 class ItemKindTest {
     @Test
     void eachItemTypeReportsWhatItDoes() {

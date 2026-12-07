@@ -1,5 +1,6 @@
 package entity;
 
+/** A hero skill's damage: a bonus over a basic attack plus some armor piercing. */
 public final class HeroSkillDamage implements SkillDamagePolicy {
     private final int bonusPercent;
     private final int defensePiercingPercent;

@@ -1,5 +1,6 @@
 package entity;
 
+/** Something in the inventory that can be used on a hero or an enemy. */
 public interface Item {
     String getName();
 

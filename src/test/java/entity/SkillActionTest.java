@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests hero skill damage, guarding against skills and registering new skills. */
 class SkillActionTest {
 
     private Fighter hero(String name) {

@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests track switching, leaving during loading, and recovering from a missing track. */
 class BattleMusicPlayerTest {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final List<String> events = new ArrayList<>();

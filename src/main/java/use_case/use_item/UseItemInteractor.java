@@ -8,6 +8,7 @@ import use_case.ItemDataAccessInterface;
 
 import java.util.List;
 
+/** Checks an item can be used on the target, applies it and records the use. */
 public class UseItemInteractor implements UseItemInputBoundary {
     private final ItemDataAccessInterface dataAccess;
     private final UseItemOutputBoundary presenter;

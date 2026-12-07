@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Animated sprites, portraits and effects for each fighter, and helpers to draw them. */
 public final class BattleArt {
     public final BufferedImage background;
     public final Clip heroAttackEffect;

@@ -6,6 +6,7 @@ import java.awt.Rectangle;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that action button icons scale, stay centered and fit the button. */
 class ActionIconTest {
     private static final Rectangle BUTTON = new Rectangle(100, 50, 160, 36);
 

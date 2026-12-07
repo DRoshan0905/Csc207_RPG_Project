@@ -2,6 +2,7 @@ package interface_adapter.party;
 
 import java.util.List;
 
+/** Roster rows and the current error message for the team builder. */
 public final class PartyViewModel {
     public static final class Row {
         public final String id;

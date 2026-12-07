@@ -6,6 +6,7 @@ import javax.sound.sampled.Clip;
 import java.io.FileNotFoundException;
 import java.net.URL;
 
+/** A bundled WAV soundtrack opened with Java Sound and looped until closed. */
 final class WavTrack implements LoopingTrack {
     private final Clip clip;
 

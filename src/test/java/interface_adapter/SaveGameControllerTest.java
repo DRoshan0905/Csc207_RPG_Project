@@ -13,6 +13,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that a pending save uses the checkpoint captured before combat changed. */
 class SaveGameControllerTest {
     @Test
     void pendingWriteUsesTheCheckpointCapturedBeforeCombatChanges() throws IOException {

@@ -3,6 +3,7 @@ package use_case.enemy_drops;
 import java.util.List;
 import java.util.StringJoiner;
 
+/** Each item dropped this turn and the enemy that dropped it. */
 public class EnemyDropsOutputData {
 
     /** One enemy's drop. */

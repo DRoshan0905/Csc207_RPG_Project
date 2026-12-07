@@ -5,6 +5,7 @@ import use_case.enemy_turn.EnemyTurnOutputData;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the enemy turn controller and presenter. */
 class EnemyTurnAdapterTest {
     @Test
     void presenterStoresTheTarget() {

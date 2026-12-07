@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests that the battle log use case returns an independent copy of the log. */
 class ViewBattleLogInteractorTest {
     @Test
     void returnsAnIndependentLogWithTheCurrentBattleStatus() {

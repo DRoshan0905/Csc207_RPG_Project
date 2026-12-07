@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
 
+/** Everything in a save file: the battle, background, inventory, items used and save time. */
 public final class GameState {
     public final String savedAt;
     public final int backgroundId;

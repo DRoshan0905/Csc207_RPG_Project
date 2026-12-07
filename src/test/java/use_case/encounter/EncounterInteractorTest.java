@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Queue;
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests party creation, pair bonuses, invalid heroes and random encounters. */
 class EncounterInteractorTest {
     private EncounterInteractor draws(Integer... values) {
         Queue<Integer> draws = new ArrayDeque<>(List.of(values));

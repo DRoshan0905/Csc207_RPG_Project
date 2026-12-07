@@ -3,6 +3,7 @@ package interface_adapter.enemy_turn;
 import use_case.enemy_turn.EnemyTurnOutputBoundary;
 import use_case.enemy_turn.EnemyTurnOutputData;
 
+/** Passes the hero the enemy chose to attack to the view model. */
 public class EnemyTurnPresenter implements EnemyTurnOutputBoundary {
     private final EnemyTurnViewModel viewModel;
 

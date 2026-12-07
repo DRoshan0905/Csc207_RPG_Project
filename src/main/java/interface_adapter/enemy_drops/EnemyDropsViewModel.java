@@ -1,5 +1,6 @@
 package interface_adapter.enemy_drops;
 
+/** Holds the item-drop message for the battle screen. */
 public class EnemyDropsViewModel {
     private String message = "";
 

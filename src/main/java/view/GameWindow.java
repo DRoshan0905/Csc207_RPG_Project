@@ -26,6 +26,7 @@ import java.awt.event.WindowEvent;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
 
+/** The main window: title menu, team builder, battle screen and save dialogs. */
 public final class GameWindow extends JFrame {
     private final LoadGameController loader;
     private final BattleLoadingScreen loadingScreen = new BattleLoadingScreen();

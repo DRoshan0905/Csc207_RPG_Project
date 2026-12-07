@@ -1,5 +1,6 @@
 package entity;
 
+/** Normal attack damage: attack minus half the target's defense, reduced while the target guards. */
 public final class BasicDamagePolicy implements DamagePolicy {
 
     private static final int GUARD_PERCENT = 20;

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
+/** An immutable copy of a battle's state, used to save it and to restore it with Continue. */
 public final class BattleSnapshot {
     public final int wave;
     public final List<FighterState> players;

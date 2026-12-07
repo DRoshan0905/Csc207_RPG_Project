@@ -7,6 +7,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests buff items: targets, stat increase, stacking limits and the effect on damage. */
 class BuffItemTest {
 
     private Fighter hero;

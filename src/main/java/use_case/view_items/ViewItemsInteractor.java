@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/** Lists items in stock and which fighters each one can be used on. */
 public class ViewItemsInteractor implements ViewItemsInputBoundary {
     private final ItemDataAccessInterface dataAccess;
     private final ViewItemsOutputBoundary presenter;

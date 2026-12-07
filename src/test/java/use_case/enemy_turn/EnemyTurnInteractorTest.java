@@ -8,6 +8,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests how an enemy picks a living hero and when it does nothing. */
 class EnemyTurnInteractorTest {
     private EnemyTurnOutputData output;
     private final EnemyTurnOutputBoundary presenter = data -> output = data;

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests the drop table for each enemy, boss drops and unknown names. */
 class DropTableCatalogTest {
 
     private final ItemCatalog items = new ItemCatalog();

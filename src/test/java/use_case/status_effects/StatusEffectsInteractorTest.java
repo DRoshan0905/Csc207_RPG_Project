@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests applying status effects at turn start, including defeat by poison. */
 class StatusEffectsInteractorTest {
 
     private final Recorder presenter = new Recorder();

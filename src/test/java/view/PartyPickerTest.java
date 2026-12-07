@@ -23,6 +23,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests building a team by dragging cards and the pair bonus footer. */
 class PartyPickerTest {
     @Test void footerTracksBothPairsAndRemovalBeforeBattle() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

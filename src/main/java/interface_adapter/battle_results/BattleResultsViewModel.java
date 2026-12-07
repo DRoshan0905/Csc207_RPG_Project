@@ -4,6 +4,7 @@ import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.util.List;
 
+/** What the results screen shows: victory, defeat or escape, and the battle's stats. */
 public class BattleResultsViewModel {
     /** Fired when new results are ready to show. */
     public static final String RESULTS = "results";

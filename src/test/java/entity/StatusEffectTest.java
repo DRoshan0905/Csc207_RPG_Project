@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests poison: damage per turn, duration, defeating fighters and stacking rules. */
 class StatusEffectTest {
 
     private Fighter slime;

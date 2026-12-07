@@ -4,6 +4,7 @@ import use_case.battle_log.BattleLogOutputData;
 
 import java.util.List;
 
+/** Battle log entries ready to show, with a 'Saved ...' subtitle for saved logs. */
 public final class BattleLogViewData {
     public final List<String> entries;
     public final boolean battleEnded;

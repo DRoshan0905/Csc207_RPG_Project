@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/** Tests GitHub metadata lookups, download checks, the offline cache and rate limits. */
 class GitHubAssetClientTest {
     private static final String FIRST = "rpg-battle-system/fx/5.gif";
     private static final String SECOND = "rpg-battle-system/fx/6.gif";
