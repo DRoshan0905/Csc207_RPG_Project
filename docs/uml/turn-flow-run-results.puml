@@ -1,0 +1,79 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+class EndTurnInteractor {
+    - drops: EnemyDropsInputBoundary
+    - nextTurn: NextTurnInputBoundary
+    - effects: StatusEffectsInputBoundary
+    + execute(): void
+}
+
+class EnemyDropsInteractor {
+    - random: DoubleSupplier
+    + execute(): void
+}
+
+interface EnemyDropsDataAccessInterface {
+    + getEnemies(): List<Fighter>
+    + dropTableFor(enemy: Fighter): DropTable
+    + getInventory(): Inventory
+    + recordDrops(message: String): void
+}
+
+class EnemyDropsDataAccess
+
+class NextTurnInteractor {
+    + execute(): void
+}
+
+class StatusEffectsInteractor {
+    + execute(): void
+}
+
+class EnemyTurnInteractor {
+    - nextInt: IntUnaryOperator
+    + execute(): void
+}
+
+class RunInteractor {
+    - random: DoubleSupplier
+    + execute(): void
+    + {static} escapeChance(battle: Battle): double
+}
+
+class BattleResultsInteractor {
+    - inventory: Inventory
+    - itemsUsedAtStart: int
+    + execute(): void
+}
+
+class Battle {
+    + current(): Fighter
+    + next(): void
+    + escape(): void
+    + isEnded(): boolean
+    + isEscaped(): boolean
+    + getTurnsTaken(): int
+}
+
+interface EndTurnInputBoundary
+interface EnemyDropsInputBoundary
+interface NextTurnInputBoundary
+interface StatusEffectsInputBoundary
+
+EndTurnInputBoundary <|.. EndTurnInteractor
+EnemyDropsInputBoundary <|.. EnemyDropsInteractor
+NextTurnInputBoundary <|.. NextTurnInteractor
+StatusEffectsInputBoundary <|.. StatusEffectsInteractor
+EndTurnInteractor --> EnemyDropsInputBoundary
+EndTurnInteractor --> NextTurnInputBoundary
+EndTurnInteractor --> StatusEffectsInputBoundary
+EnemyDropsInteractor --> EnemyDropsDataAccessInterface
+EnemyDropsDataAccessInterface <|.. EnemyDropsDataAccess
+NextTurnInteractor --> Battle
+StatusEffectsInteractor --> Battle
+EnemyTurnInteractor --> Battle
+RunInteractor --> Battle
+BattleResultsInteractor --> Battle
+@enduml
