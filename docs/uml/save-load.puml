@@ -1,0 +1,57 @@
+@startuml
+title Save and continue
+skinparam classAttributeIconSize 0
+hide empty members
+
+class SaveGameController <<adapter>> {
+    + capture(): PendingSave
+}
+class LoadGameController <<adapter>> {
+    + load(): GameState
+}
+interface SaveGameInputBoundary {
+    + capture(): GameState
+    + execute(state: GameState): void
+}
+interface LoadGameInputBoundary {
+    + execute(): GameState
+}
+class SaveGameInteractor
+class LoadGameInteractor
+interface GameSaveRepository {
+    + exists(): boolean
+    + save(state: GameState): void
+    + load(): GameState
+}
+class JsonGameSaveRepository <<data access>>
+class GameState <<checkpoint>> {
+    + savedAt: String
+    + backgroundId: int
+    + inventory: Map<String, Integer>
+    + itemsUsed: int
+}
+class BattleSnapshot <<entity>> {
+    + wave: int
+    + turnOrder: List<String>
+    + cursor: int
+    + log: List<String>
+}
+
+SaveGameController --> SaveGameInputBoundary
+LoadGameController --> LoadGameInputBoundary
+SaveGameInputBoundary <|.. SaveGameInteractor
+LoadGameInputBoundary <|.. LoadGameInteractor
+SaveGameInteractor --> GameSaveRepository
+LoadGameInteractor --> GameSaveRepository
+GameSaveRepository <|.. JsonGameSaveRepository
+SaveGameInteractor ..> GameState : captures
+GameState --> BattleSnapshot : battle
+
+note bottom of BattleSnapshot
+  Also stores the fighters' state
+  and battle outcome flags.
+end note
+note bottom of JsonGameSaveRepository
+  Reads and writes the local save.json file.
+end note
+@enduml

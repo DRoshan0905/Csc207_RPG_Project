@@ -1,0 +1,54 @@
+@startuml
+title Battle wave progression
+skinparam classAttributeIconSize 0
+hide empty members
+
+class BattleResultsView <<view>>
+class Main <<app>>
+interface EncounterInputBoundary {
+    + prepareNextWave(completed: Battle): Encounter
+}
+class EncounterInteractor <<use case>>
+class Encounter {
+    + battle: Battle
+    + backgroundId: int
+}
+interface WaveProgressionInputBoundary {
+    + nextWave(completed: Battle, encounterEnemies: List<Fighter>): Battle
+}
+class WaveProgression <<use case>>
+class GameAssets <<data access>> {
+    + useNextBattle(next: Battle, previous: GameAssets): void
+}
+class Battle <<entity>> {
+    + isVictory(): boolean
+    + getWave(): int
+    + carryLogFrom(previous: Battle): void
+}
+class Fighter <<entity>> {
+    + advanceWave(): void
+    ~ recordFinishingBlow(random: Random): String
+}
+class Inventory <<entity>>
+
+Main ..> BattleResultsView : wires Next Wave callback
+Main --> EncounterInputBoundary
+Main --> WaveProgressionInputBoundary
+Main ..> GameAssets : installs next battle
+EncounterInputBoundary <|.. EncounterInteractor
+EncounterInteractor ..> Encounter : prepares
+Encounter --> Battle : base encounter
+WaveProgressionInputBoundary <|.. WaveProgression
+WaveProgression ..> Battle : creates next battle
+WaveProgression ..> Fighter : advances heroes and scales enemies
+GameAssets --> Battle
+GameAssets --> Inventory : carries forward
+Battle --> Fighter : players and enemies
+
+note bottom of Fighter
+  Advancing adds 5 max HP per hero and
+  heals living heroes by up to 5 HP.
+  Every second finishing blow can grant a
+  random permanent bonus, subject to caps.
+end note
+@enduml
