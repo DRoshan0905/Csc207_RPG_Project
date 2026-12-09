@@ -176,6 +176,13 @@ These diagrams show how Next Wave carries the party, inventory and battle log fo
 
 These diagrams illustrate the combat action hierarchy, damage strategies, target selection and speed-based turn scheduling.
 
+### Ryder — Items and battle flow
+
+- [Items, status effects and drops](docs/uml/items-status-effects.puml)
+- [End of turn, enemy turn, running and results](docs/uml/turn-flow-run-results.puml)
+
+These diagrams illustrate the item hierarchy and the `ItemTarget` interface items act on, status effects, inventory and drop tables, and how `EndTurnInteractor` runs drops, the next turn and status effects in order.
+
 ## Entities
 
 | Entity | Responsibility |

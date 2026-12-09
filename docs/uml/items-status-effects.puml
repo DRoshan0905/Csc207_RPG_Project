@@ -1,0 +1,106 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface Item {
+    + getName(): String
+    + getDescription(): String
+    + getTargetSide(): TargetSide
+    + getKind(): ItemKind
+    + canUse(target: ItemTarget): boolean
+    + use(target: ItemTarget): String
+}
+
+class HealingItem {
+    - amount: int
+}
+
+class ReviveItem
+
+class BuffItem {
+    - stat: Stat
+    - percent: int
+}
+
+class WeakenItem {
+    - stat: Stat
+    - percent: int
+}
+
+class StatusEffectItem {
+    - effectFactory: Supplier<StatusEffect>
+}
+
+interface ItemTarget {
+    + restoreHp(amount: int): void
+    + raiseStat(stat: Stat, amount: int): void
+    + lowerStat(stat: Stat, amount: int): void
+    + addEffect(effect: StatusEffect): void
+}
+
+class Fighter {
+    - effects: List<StatusEffect>
+}
+
+interface StatusEffect {
+    + getName(): String
+    + getTurnsLeft(): int
+    + onTurnStart(fighter: Fighter): String
+    + isExpired(): boolean
+}
+
+class PoisonEffect {
+    - percentOfMaxHp: int
+    - turnsLeft: int
+}
+
+class Inventory {
+    - counts: Map<Item, Integer>
+    - usedCount: int
+    + available(): List<Item>
+    + find(name: String): Item
+    + consume(item: Item): void
+}
+
+class DropTable {
+    - drops: List<ItemDrop>
+    + roll(roll: double): Item
+}
+
+class ItemDrop {
+    - item: Item
+    - chance: double
+}
+
+class UseItemInteractor {
+    + execute(inputData: UseItemInputData): void
+}
+
+class ViewItemsInteractor {
+    + execute(): void
+}
+
+interface ItemDataAccessInterface {
+    + getInventory(): Inventory
+    + getSide(side: TargetSide): List<ItemTarget>
+}
+
+class BattleItemDataAccess
+
+Item <|.. HealingItem
+Item <|.. ReviveItem
+Item <|.. BuffItem
+Item <|.. WeakenItem
+Item <|.. StatusEffectItem
+Item ..> ItemTarget : uses
+ItemTarget <|.. Fighter
+StatusEffectItem ..> StatusEffect : creates
+StatusEffect <|.. PoisonEffect
+Fighter --> StatusEffect
+Inventory --> Item
+DropTable --> ItemDrop
+ItemDrop --> Item
+UseItemInteractor --> ItemDataAccessInterface
+ViewItemsInteractor --> ItemDataAccessInterface
+ItemDataAccessInterface <|.. BattleItemDataAccess
+@enduml
