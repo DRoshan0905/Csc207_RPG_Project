@@ -1,0 +1,54 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+class BattleView {
+    - targetSelection: TargetSelection
+    - turnOrderTracker: TurnOrderTracker
+}
+class TargetSelection {
+    - actor: Fighter
+    - candidates: List<Fighter>
+    - rule: TargetRule
+    - selected: Fighter
+    + selected(): Fighter
+    + choose(fighter: Fighter): boolean
+    + move(direction: int): Fighter
+    + eligible(): List<Fighter>
+}
+interface TargetRule {
+    + allows(actor: Fighter, candidate: Fighter): boolean
+}
+class TargetRules {
+    + {static} livingEnemies(): TargetRule
+    + {static} livingAllies(): TargetRule
+    + {static} self(): TargetRule
+}
+class Battle {
+    - turnScheduler: TurnScheduler
+    + current(): Fighter
+    + next(): void
+    + preview(amount: int): List<Fighter>
+}
+class TurnScheduler {
+    - order: List<Fighter>
+    - index: int
+    + current(): Fighter
+    + advance(): void
+    + preview(amount: int): List<Fighter>
+}
+interface TurnOrderPolicy {
+    + order(fighters: List<Fighter>): List<Fighter>
+}
+class SpeedTurnOrderPolicy {
+    + order(fighters: List<Fighter>): List<Fighter>
+}
+class TurnOrderTracker
+BattleView --> TargetSelection
+BattleView --> TurnOrderTracker
+BattleView ..> TargetRules
+TargetSelection --> TargetRule
+TargetRules ..> TargetRule : creates
+Battle --> TurnScheduler
+TurnScheduler ..> TurnOrderPolicy : uses
+TurnOrderPolicy <|.. SpeedTurnOrderPolicy
+@enduml
