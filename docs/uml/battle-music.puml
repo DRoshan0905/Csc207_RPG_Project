@@ -1,0 +1,50 @@
+@startuml
+title Battle music — encounter selection and looping playback
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Main
+class BattleMusic {
+  + enter(battle, backgroundId)
+  + leave()
+  + close()
+}
+class Battle
+interface MusicPlayer {
+  + play(track)
+  + stop()
+  + close()
+}
+class BattleMusicPlayer
+interface "BattleMusicPlayer.Loader" as Loader {
+  + open(track): LoopingTrack
+}
+interface LoopingTrack {
+  + start()
+  + close()
+}
+class WavTrack
+interface "javax.sound.sampled.Clip" as Clip
+
+Main --> BattleMusic : enter battle / show results / close
+Main ..> BattleMusicPlayer : wires playback
+BattleMusic ..> Battle : checks ended state and boss enemies
+BattleMusic --> MusicPlayer
+BattleMusicPlayer ..|> MusicPlayer
+BattleMusicPlayer --> Loader : opens track on single worker
+Loader ..> LoopingTrack : returns
+BattleMusicPlayer --> "0..1" LoopingTrack : starts and releases
+WavTrack ..|> LoopingTrack
+WavTrack --> Clip : loops bundled WAV
+note right of BattleMusic
+  Ended battle: stop playback.
+  Boss present: play boss.wav.
+  Otherwise: play 01.wav to 24.wav
+  for the selected background.
+end note
+note bottom of BattleMusicPlayer
+  Production loader: WavTrack::open.
+  A newer play or stop request invalidates
+  an earlier track load.
+end note
+@enduml

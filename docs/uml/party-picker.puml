@@ -1,0 +1,41 @@
+@startuml
+title Party picker — roster, formation preview and confirmation
+skinparam classAttributeIconSize 0
+hide empty members
+
+class PartyPicker
+class PartyController
+interface PartyInputBoundary {
+  + viewRoster()
+  + activeBuffs(ids): Map
+  + confirm(ids)
+}
+class PartyInteractor
+interface PartyOutputBoundary {
+  + showRoster(heroes)
+  + accepted(heroIds)
+  + rejected(message)
+}
+class PartyPresenter
+class HeroRosterData <<immutable>>
+enum HeroDefinition
+class PartyViewModel
+class "PartyViewModel.Row" as Row
+
+PartyPicker --> PartyController : submits ordered IDs
+PartyPicker --> PartyViewModel : reads rows and error
+PartyController --> PartyInputBoundary
+PartyInteractor ..|> PartyInputBoundary
+PartyInteractor --> PartyOutputBoundary
+PartyInteractor ..> HeroDefinition : validates IDs and checks pairs
+PartyInteractor --> "0..*" HeroRosterData : roster snapshots
+PartyPresenter ..|> PartyOutputBoundary
+PartyPresenter ..> HeroRosterData : maps to rows
+PartyPresenter --> PartyViewModel : updates
+PartyViewModel --> "0..*" Row
+
+note bottom of PartyPresenter
+  On acceptance, invokes Main's callback
+  with an immutable list of hero IDs.
+end note
+@enduml
