@@ -1,0 +1,62 @@
+@startuml
+skinparam classAttributeIconSize 0
+hide empty members
+interface CombatAction {
+    + execute(target: Fighter): void
+    + animationType(): AnimationType
+}
+abstract class Action {
+    # battle: Battle
+    # presenter: OutputBoundary
+}
+abstract class DamagingAction {
+    + execute(target: Fighter): void
+    # damagePolicy(attacker: Fighter): DamagePolicy
+}
+class Attack {
+    - policy: DamagePolicy
+    # damagePolicy(attacker: Fighter): DamagePolicy
+}
+class Skill {
+    - skills: SkillRegistry
+    # damagePolicy(attacker: Fighter): DamagePolicy
+}
+class Defend {
+    + execute(target: Fighter): void
+}
+class Battle {
+    - damagePolicy: DamagePolicy
+    + attackWithPolicy(target: Fighter, policy: DamagePolicy): String
+    + defend(): String
+}
+interface DamagePolicy {
+    + calculate(attacker: Fighter, target: Fighter): int
+}
+interface SkillDamagePolicy
+class BasicDamagePolicy {
+    - {static} GUARD_PERCENT: int
+    + calculate(attacker: Fighter, target: Fighter): int
+}
+class HeroSkillDamage {
+    - bonusPercent: int
+    - defensePiercingPercent: int
+    + calculate(attacker: Fighter, target: Fighter): int
+}
+class SkillRegistry {
+    - policies: Map<String, SkillDamagePolicy>
+    + forFighter(fighter: Fighter): SkillDamagePolicy
+}
+CombatAction <|.. Action
+Action <|-- DamagingAction
+Action <|-- Defend
+DamagingAction <|-- Attack
+DamagingAction <|-- Skill
+Action --> Battle
+Attack --> DamagePolicy
+Skill --> SkillRegistry
+SkillRegistry --> SkillDamagePolicy
+Battle --> DamagePolicy
+DamagePolicy <|.. BasicDamagePolicy
+DamagePolicy <|-- SkillDamagePolicy
+SkillDamagePolicy <|.. HeroSkillDamage
+@enduml

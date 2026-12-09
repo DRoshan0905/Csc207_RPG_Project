@@ -7,7 +7,7 @@ A Java Swing turn-based RPG battle game. You build a party of up to five heroes 
 | Member | GitHub | Owns |
 |---|---|---|
 | Ryder Lin | Ryder-Lin1 | Items, running away, battle results, enemy drops, status effects, turn flow |
-| Roshan Dahal | DRoshan0905 | Combat: attack, defend, skills, targeting, speed-based turn order |
+| Roshan Dahal | DRoshan0905 | Combat system: attack, defend, hero skills, targeting, speed-based turn order, combat animations|
 | Nina Li | numanuma01 | Waves, bosses, finishing-blow rewards, save and continue, battle log |
 | Sadiq | nezhadiseyedsadiq | Party management, character selection, team formation and synergy, random encounters, battle music |
 
@@ -29,6 +29,7 @@ Each use case lives in its own `use_case` package with an interactor, input and 
 | Attack, Skill, Defend | Hit an enemy, use a hero's special skill, or guard to take 80% less damage | `use_case/Combat` (`Combat.Attack`, `Skill`, `Defend`) |
 | Select a target | Pick a target with Left/Right, the mouse or Enter; only valid targets can be chosen | `use_case/targeting` (`TargetSelection`, `TargetRules`) |
 | Speed-based turn order | Faster fighters act first; the tracker shows who is next | `entity/TurnScheduler`, `SpeedTurnOrderPolicy` |
+| Battlefield presentation | Action buttons, attack/skill animations, target highlighting and turn preview cards| `view/BattleView`, `CombatAnimation`, `BattleCardRenderer`, `TargetSilhouette`, `TurnOrderTracker` |
 
 ### Ryder: items and battle flow
 
@@ -69,18 +70,19 @@ Each use case lives in its own `use_case` package with an interactor, input and 
 
 Every feature goes through a pull request using our PR template (description, design principles, tests, screenshot) and is reviewed by a teammate before merging.
 
-### Roshan (9)
+### Roshan
 
 | Area | PRs |
 |---|---|
 | Project setup and README | #1, #39 |
 | Clean Architecture refactor | #11 |
 | Hero skills and action buttons (OCP, SRP) | #13, #48 |
-| Attack and defend | #43, #46 |
+| Combat integration/rollback, attack and defend damage policies | #43, #46 |
 | Speed-based turn system and turn tracker | #56 |
-| Reusable target selection | #57 |
+| Reusable target selection and visual indicators | #57 |
+| Battle card rendering and combat animation refactoring (SRP, regression tests) | #106, #107 |
 
-### Ryder (17)
+### Ryder
 
 | Area | PRs |
 |---|---|
@@ -93,7 +95,7 @@ Every feature goes through a pull request using our PR template (description, de
 | Clean Architecture: moving adapters, NextTurn, EnemyTurn, EndTurn, `Battle` encapsulation, architecture tests | #50, #59, #81 |
 | Repository cleanup and a test fix | #16, #58 |
 
-### Nina (11)
+### Nina
 
 | Area | PRs |
 |---|---|
@@ -103,7 +105,7 @@ Every feature goes through a pull request using our PR template (description, de
 | Save/load and combat tests | #67, #68 |
 | Clean Architecture: save/load boundaries, BattleView dependencies | #69, #70 |
 
-### Sadiq (16)
+### Sadiq
 
 | Area | PRs |
 |---|---|
@@ -129,23 +131,34 @@ src/main/java/
 └── view/                # Swing windows, battle rendering, item menu, party picker
 ```
 
-Source code dependencies only point inward:
+The core dependency rule is enforced by architecture tests:
 
 - `DependencyRuleTest` fails the build if an entity imports anything outside `entity`, or a use case imports `interface_adapter`, `view`, `data_access` or `app`.
 - `CleanArchitectureTest` checks the outer layers and how each feature is wired:
-  - `interface_adapter` and `data_access` never import the view.
-  - Views never change the battle directly, and they don't make enemy decisions or run the end-of-turn steps.
-  - Every interactor implements its input boundary, every presenter its output boundary, and controllers only know the input boundary.
+    - `interface_adapter` and `data_access` never import the view.
+    - Views never change the battle directly, and they don't make enemy decisions or run the end-of-turn steps.
+    - Every interactor implements its input boundary, every presenter its output boundary, and controllers only know the input boundary.
 - `TurnArchitectureTest` and `TargetingArchitectureTest` guard the turn order and targeting designs.
 
-`BattleView` still reads entities such as `Fighter` to draw HP bars and stats. That dependency points inward, so it follows the Dependency Rule.
+`BattleView` still reads entities such as `Fighter` to draw HP bars and stats. That dependency points inward, so it follows the Dependency Rule. However, the view model exposes mutable Fighter references and the combat controller receives an Action and Fighter directly; dedicated boundary data objects would improve isolation.
 
 ### Design highlights
 
 - **Strategy pattern:** `DamagePolicy` (`BasicDamagePolicy`, `HeroSkillDamage`) decides damage, and `TurnOrderPolicy` (`SpeedTurnOrderPolicy`) decides turn order. `Battle` and `TurnScheduler` only call the interface.
-- **Open/Closed:** a new status effect is one class implementing `StatusEffect`, and a new hero skill is one `SkillRegistry` entry. `Battle` doesn't change.
+- **Open/Closed:** new hero damage strategies can be registered in `SkillRegistry` without changing `Battle` or the damaging-action template. Status effects implement `StatusEffect`; persistence may also need updates for new effect types.
+- **Template Method:** `Combat.DamagingAction.execute()` is final and handles attacker/target checks and result reporting; `Attack` and `Skill` supply the damage policy.
+- **Single Responsibility:** PR #106 extracts stat-card drawing into `BattleCardRenderer`; PR #107 extracts position and sprite-frame selection into `CombatAnimation`. `BattleView` still coordinates animation timing and controller calls.
 - **Dependency Inversion:** use cases own their storage interfaces (`GameSaveRepository`, `ItemDataAccessInterface`), and `data_access` implements them.
 - **Encapsulation:** `Battle` keeps its teams and state private. Other code reads read-only lists through `getPlayers()`, `getEnemies()` and `isEnded()`.
+
+## Design diagrams
+
+### Roshan — Combat system
+
+- [Combat and damage policies](docs/uml/combat-damage.puml)
+- [Target selection and turn ordering](docs/uml/targeting-turn-order.puml)
+
+These diagrams illustrate the combat action hierarchy, damage strategies, target selection and speed-based turn scheduling.
 
 ## Entities
 
@@ -177,15 +190,15 @@ The game uses the `rpg-battle-system` and `medieval-fantasy` packs from the [Sup
 1. Clone the repository and open it in IntelliJ IDEA. Let Maven import `pom.xml`.
 2. Run `app.Main` (`src/main/java/app/Main.java`).
 3. Choose **New Game**. Click a hero in the middle column to inspect their stats on the right, or drag their portrait directly into **Your team** on the left. The top slot is the front battle position.
-   - Drop on a filled slot to insert the hero there. Drop on an empty slot or use **Add to Team** to fill the next available position.
-   - Choose one to five distinct heroes. Bring both Warriors for +10% team attack, Mage and Wizard for +10% team skill damage, or both pairs for both bonuses.
-   - To remove a hero, click their slot and choose **Remove from Team**. Once at least one slot is filled, choose **Start Battle**.
+    - Drop on a filled slot to insert the hero there. Drop on an empty slot or use **Add to Team** to fill the next available position.
+    - Choose one to five distinct heroes. Bring both Warriors for +10% team attack, Mage and Wizard for +10% team skill damage, or both pairs for both bonuses.
+    - To remove a hero, click their slot and choose **Remove from Team**. Once at least one slot is filled, choose **Start Battle**.
 
 4. In battle, pick an action:
-   - **Attack** or **Skill**, then choose a living enemy.
-   - **Defend** to guard.
-   - **Items** to open the inventory. Move with Up/Down or the ▲/▼ buttons, press Enter to pick an item, choose its target with Left/Right or the mouse, and press Enter again. Escape goes back a step.
-   - **Run** to try to escape. The chance depends on your party's speed against the enemies' (20–90%), a failed attempt uses the hero's turn, and you can't run from a boss.
+    - **Attack** or **Skill**, then choose a living enemy.
+    - **Defend** to guard.
+    - **Items** to open the inventory. Move with Up/Down or the ▲/▼ buttons, press Enter to pick an item, choose its target with Left/Right or the mouse, and press Enter again. Escape goes back a step.
+    - **Run** to try to escape. The chance depends on your party's speed against the enemies' (20–90%), a failed attempt uses the hero's turn, and you can't run from a boss.
 5. Defeated enemies may drop an item, which goes straight into the inventory. Each enemy type has its own drop table, and bosses always drop a Super Potion or Revive.
 6. When a battle ends, the results screen shows victory, defeat or escape. After a victory, **Next Wave** continues with your party and items. **Play Again** starts a new run, and **Quit** closes the game.
 7. **Save** or **Save & Exit** writes a checkpoint to `~/.rpg-project/save.json`; a save requested during an action waits for the turn to finish. **Battle Log** shows the combat history across waves.
