@@ -153,6 +153,18 @@ The core dependency rule is enforced by architecture tests:
 
 ## Design diagrams
 
+### Nina — Wave progression, bosses, and saving
+
+| Diagram | PlantUML source |
+|---|---|
+| [Battle wave progression](docs/screenshots/uml-wave-progression.png) | [Source](docs/uml/wave-progression.puml) |
+| [Boss wave selection and scaling](docs/screenshots/uml-boss-waves.png) | [Source](docs/uml/boss-waves.puml) |
+| [Save and continue](docs/screenshots/uml-save-load.png) | [Source](docs/uml/save-load.puml) |
+
+- **Next Wave** prepares an encounter and loads its assets before applying progression. The new battle reuses the party, carries forward the inventory and log, and scales the enemies. Every even-numbered wave has one boss represented by a `Fighter` with the boss flag.
+- **Save** and **Save & Exit** capture a detached `GameState` at a battle checkpoint. The snapshot records fighter state, wave, turn order and cursor, battle outcome and log. The controller hands the captured state to a background worker for writing.
+- **Continue** loads the checkpoint through `GameSaveRepository`. `GameDataAccessObject` restores the battle via `Battle.restore`, loads the artwork for the saved background and fighters, and restores the inventory. Both interactors depend on the use-case-owned repository interface. `JsonGameSaveRepository` implements that interface and handles the file format.
+
 ### Roshan — Combat system
 
 - [Combat and damage policies](docs/uml/combat-damage.puml)
