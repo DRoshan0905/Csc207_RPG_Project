@@ -1,0 +1,32 @@
+@startuml
+title Boss wave selection and scaling
+
+start
+:Player selects Next Wave after victory;
+:EncounterInteractor prepares the next encounter;
+if (Is the next wave even?) then (yes)
+    :Draw one random enemy species;
+else (no)
+    :Draw three random enemies;
+endif
+:Load encounter artwork and background;
+if (Asset loading succeeds?) then (yes)
+    :WaveProgression creates the scaled roster;
+else (no)
+    :Show loading error;
+    stop
+endif
+:For each new enemy, add per cleared wave:
+15 max HP, 3 attack, 2 defence;
+if (Is the next wave even?) then (yes)
+    :Double scaled max HP;
+    :Multiply scaled attack by 1.25
+    and round up;
+    :Set the boss flag on the Fighter
+    and append "Boss" to its name;
+else (no)
+    :Keep the scaled ordinary enemies;
+endif
+:Advance the party and start the next battle;
+stop
+@enduml

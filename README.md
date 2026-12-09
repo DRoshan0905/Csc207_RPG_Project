@@ -88,7 +88,7 @@ Every feature goes through a pull request using our PR template (description, de
 | Combat integration/rollback, attack and defend damage policies | #43, #46 |
 | Speed-based turn system and turn tracker | #56 |
 | Reusable target selection and visual indicators | #57 |
-| Battle card rendering and combat animation refactoring (SRP, regression tests) | #106, #107 |
+| Battle card rendering (SRP, regression tests) | #106 |
 
 ### Ryder
 
@@ -155,11 +155,19 @@ The core dependency rule is enforced by architecture tests:
 - **Strategy pattern:** `DamagePolicy` (`BasicDamagePolicy`, `HeroSkillDamage`) decides damage, and `TurnOrderPolicy` (`SpeedTurnOrderPolicy`) decides turn order. `Battle` and `TurnScheduler` only call the interface.
 - **Open/Closed:** new hero damage strategies can be registered in `SkillRegistry` without changing `Battle` or the damaging-action template. Status effects implement `StatusEffect`; persistence may also need updates for new effect types.
 - **Template Method:** `Combat.DamagingAction.execute()` is final and handles attacker/target checks and result reporting; `Attack` and `Skill` supply the damage policy.
-- **Single Responsibility:** PR #106 extracts stat-card drawing into `BattleCardRenderer`; PR #107 extracts position and sprite-frame selection into `CombatAnimation`. `BattleView` still coordinates animation timing and controller calls.
+- **Single Responsibility:** `BattleCardRenderer` draws stat cards, `CombatAnimation` calculates positions and selects sprite frames, and `BattleView` coordinates animation timing and controller calls.
 - **Dependency Inversion:** use cases own their storage interfaces (`GameSaveRepository`, `ItemDataAccessInterface`), and `data_access` implements them.
 - **Encapsulation:** `Battle` keeps its teams and state private. Other code reads read-only lists through `getPlayers()`, `getEnemies()` and `isEnded()`.
 
 ## Design diagrams
+
+### Nina — Wave progression, bosses, and saving
+
+- [Wave progression and finishing-blow rewards](docs/uml/wave-progression.puml) ([PNG](docs/screenshots/uml-wave-progression.png))
+- [Boss wave selection and enemy scaling](docs/uml/boss-waves.puml) ([PNG](docs/screenshots/uml-boss-waves.png))
+- [Save and continue](docs/uml/save-load.puml) ([PNG](docs/screenshots/uml-save-load.png))
+
+These diagrams show how Next Wave carries the party, inventory and battle log forward, and how every second wave scales one enemy into a boss. The save and continue diagram shows how a battle checkpoint passes through `GameSaveRepository`, the interface shared by the save and load use cases.
 
 ### Roshan — Combat system
 
