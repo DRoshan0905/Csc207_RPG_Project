@@ -1,0 +1,41 @@
+@startuml
+title From team builder to battle
+actor Player
+participant PartyPicker as Picker
+participant PartyController as Controller
+participant PartyInteractor as Interactor
+participant PartyPresenter as Presenter
+participant PartyViewModel as Model
+participant "Main / start callback" as Main
+participant EncounterInteractor as Encounter
+
+Picker -> Controller : viewRoster()
+Controller -> Interactor : viewRoster()
+Interactor -> Presenter : showRoster(roster snapshots)
+Presenter -> Model : store display rows
+Picker -> Model : read rows
+loop Team changes before battle
+  Player -> Picker : add, drag into a slot, or remove a hero
+  Picker -> Controller : activeBuffs(ordered IDs)
+  Controller -> Interactor : activeBuffs(ids)
+  Interactor --> Controller : active bonuses
+  Controller --> Picker : active bonuses
+  note over Picker
+    Warrior + Warrior 2: +10% team attack
+    Mage + Wizard: +10% team skill damage
+  end note
+end
+Player -> Picker : Start Battle
+Picker -> Controller : confirm(ordered IDs)
+Controller -> Interactor : confirm(ids)
+alt One to five distinct, known heroes
+  Interactor -> Presenter : accepted(immutable IDs)
+  Presenter -> Main : onStart.accept(ids)
+  Main -> Encounter : start(ids) in loading worker
+  Encounter --> Main : encounter with fighters in party order
+else Invalid selection
+  Interactor -> Presenter : rejected(message)
+  Presenter -> Model : store error
+  Picker -> Model : read error for display
+end
+@enduml

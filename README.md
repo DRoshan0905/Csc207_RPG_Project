@@ -66,6 +66,14 @@ Each use case lives in its own `use_case` package with an interactor, input and 
 | Generate an encounter | Three random enemies (one species for bosses) and one of 24 backgrounds | `use_case/encounter` |
 | Play battle music | Each background has its own theme. Boss fights use the boss theme on every background. | `use_case/music` |
 
+#### Design diagrams
+
+- [Party picker class diagram](docs/uml/party-picker.puml) ([PNG](docs/screenshots/uml-party-picker.png))
+- [Team selection sequence](docs/uml/party-selection-flow.puml) ([PNG](docs/screenshots/uml-party-selection-flow.png))
+- [Battle music class diagram](docs/uml/battle-music.puml) ([PNG](docs/screenshots/uml-battle-music.png))
+
+The party diagrams follow hero IDs from the picker through formation previews and validation to encounter creation. The music diagram shows how a boss overrides the background theme and how the playback worker loops and releases the selected WAV.
+
 ## Pull requests
 
 Every feature goes through a pull request using our PR template (description, design principles, tests, screenshot) and is reviewed by a teammate before merging.
